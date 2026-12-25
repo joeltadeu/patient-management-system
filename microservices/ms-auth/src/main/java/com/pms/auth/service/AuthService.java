@@ -6,7 +6,6 @@ import com.pms.auth.model.User;
 import com.pms.auth.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -20,21 +19,14 @@ public class AuthService {
   private final JwtService jwtService;
   private final PasswordEncoder passwordEncoder;
 
-  @Value("${pms.jwt.refresh-token-expiry-days:7}")
-  private int refreshExpiryDays;
-
   public TokenResponse login(LoginRequest request) {
+    // One message for every failure, so a caller cannot tell which emails have an account
     User user =
         userRepository
             .findByEmail(request.getEmail())
+            .filter(User::getEnabled)
+            .filter(u -> passwordEncoder.matches(request.getPassword(), u.getPasswordHash()))
             .orElseThrow(() -> new BadCredentialsException("Invalid credentials"));
-
-    if (!user.getEnabled()) {
-      throw new BadCredentialsException("Account is disabled");
-    }
-    if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
-      throw new BadCredentialsException("Invalid credentials");
-    }
 
     return buildTokenResponse(user);
   }

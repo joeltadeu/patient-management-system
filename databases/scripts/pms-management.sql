@@ -65,13 +65,13 @@ VALUES ('admin@pms.ie',
 -- dr.smith@pms.ie  /  Doctor@1234!   (domain_id = 1 → ms-doctor row id=1)
 INSERT INTO users (email, password_hash, domain_id)
 VALUES ('dr.smith@pms.ie',
-        '$2a$12$XtSuMK8k3bCyqQ6lW8fYhOJ0mOiMVvVlGqB8Z7pRXeAAyXEOhnZrC',
+        '$2a$12$TxllzzBPydjxpe2el5LtJeRfqQhggXwtIzR6DH9ltzI7Dg9Z9KmNe',
         1);
 
 -- john.doe@pms.ie  /  Patient@1234!  (domain_id = 1 → ms-patient row id=1)
 INSERT INTO users (email, password_hash, domain_id)
 VALUES ('john.doe@pms.ie',
-        '$2a$12$L9kP2YtVqB3mNxJ8dFgHuOEwZs4iKlRvXcA7nWM6eTbCpQjYaDIK.',
+        '$2a$12$orbJIDy/vPVeUIMaAcivX.DssN//AyAsiBI.nK/vwrqPX5c5FhY4W',
         1);
 
 -- ── Assign roles ───────────────────────────────────────────────
@@ -140,6 +140,11 @@ VALUES ('Primary Care'),
        ('Psychiatry'),
        ('Urology');
 
+-- The login dr.smith@pms.ie (pms-auth) is linked to this row by domain_id = 1
+INSERT IGNORE INTO `doctor` (`id`, `speciality_id`, `first_name`, `last_name`, `title`, `email`, `phone`, `department`)
+VALUES (1, (SELECT `id` FROM `speciality` WHERE `description` = 'Primary Care'), 'John', 'Smith', 'Dr.', 'dr.smith@pms.ie',
+        '898-538-0100', 'Primary Care');
+
 CREATE DATABASE `pms-appointment`;
 
 USE `pms-appointment`;
@@ -190,3 +195,7 @@ CREATE TABLE IF NOT EXISTS `patient`
     KEY `idx_patient_3` (`last_name`)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = latin1;
+
+-- The login john.doe@pms.ie (pms-auth) is linked to this row by domain_id = 1
+INSERT IGNORE INTO `patient` (`id`, `first_name`, `last_name`, `email`, `date_of_birth`, `address`, `created_at`)
+VALUES (1, 'John', 'Doe', 'john.doe@pms.ie', '1980-01-01', '1 Main Street, Dublin', CURRENT_TIMESTAMP);

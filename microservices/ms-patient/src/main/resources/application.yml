@@ -38,9 +38,6 @@ eureka:
 logging:
   pattern:
     correlation: "[${spring.application.name:},%X{traceId:-},%X{spanId:-}] "
-  level:
-    com.pms.security: DEBUG
-    feign: DEBUG
 
 management:
   endpoints:
@@ -80,4 +77,5 @@ springdoc:
 
 pms:
   jwt:
-    secret: ${JWT_SECRET:change-this-to-a-secure-512-bit-secret-in-production}
+    # No default on purpose: a published default lets anyone sign an admin token
+    secret: ${JWT_SECRET}

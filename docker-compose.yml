@@ -87,7 +87,7 @@ services:
         condition: service_started
     environment:
       - SPRING_PROFILES_ACTIVE=docker
-      - JWT_SECRET=${JWT_SECRET:-change-this-to-a-secure-512-bit-secret-in-production}
+      - JWT_SECRET=${JWT_SECRET:?set JWT_SECRET in .env (see .env.example)}
     networks:
       - pms-network
 
@@ -110,7 +110,7 @@ services:
         condition: service_healthy
     environment:
       - SPRING_PROFILES_ACTIVE=docker
-      - JWT_SECRET=${JWT_SECRET:-change-this-to-a-secure-512-bit-secret-in-production}
+      - JWT_SECRET=${JWT_SECRET:?set JWT_SECRET in .env (see .env.example)}
     networks:
       - pms-network
 
@@ -131,7 +131,7 @@ services:
         condition: service_healthy
     environment:
       - SPRING_PROFILES_ACTIVE=docker
-      - JWT_SECRET=${JWT_SECRET:-change-this-to-a-secure-512-bit-secret-in-production}
+      - JWT_SECRET=${JWT_SECRET:?set JWT_SECRET in .env (see .env.example)}
     networks:
       - pms-network
 
@@ -152,7 +152,7 @@ services:
         condition: service_healthy
     environment:
       - SPRING_PROFILES_ACTIVE=docker
-      - JWT_SECRET=${JWT_SECRET:-change-this-to-a-secure-512-bit-secret-in-production}
+      - JWT_SECRET=${JWT_SECRET:?set JWT_SECRET in .env (see .env.example)}
     networks:
       - pms-network
 
@@ -177,7 +177,7 @@ services:
         condition: service_started
     environment:
       - SPRING_PROFILES_ACTIVE=docker
-      - JWT_SECRET=${JWT_SECRET:-change-this-to-a-secure-512-bit-secret-in-production}
+      - JWT_SECRET=${JWT_SECRET:?set JWT_SECRET in .env (see .env.example)}
     networks:
       - pms-network
 

@@ -68,6 +68,13 @@ public class PatientRepositoryImpl implements PatientRepositoryCustom {
               "%" + criteria.getFirstName().toLowerCase(Locale.ROOT) + "%"));
     }
 
+    if (Objects.nonNull(criteria.getLastName())) {
+      predicates.add(
+          criteriaBuilder.like(
+              criteriaBuilder.lower(patientRoot.get("lastName")),
+              "%" + criteria.getLastName().toLowerCase(Locale.ROOT) + "%"));
+    }
+
     if (Objects.nonNull(criteria.getEmail())) {
       predicates.add(
           criteriaBuilder.like(

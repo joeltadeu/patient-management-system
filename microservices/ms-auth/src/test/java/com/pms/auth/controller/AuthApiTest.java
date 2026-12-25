@@ -1,0 +1,99 @@
+package com.pms.auth.controller;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.pms.auth.config.SecurityConfig;
+import com.pms.auth.dto.TokenResponse;
+import com.pms.auth.service.AuthService;
+import com.pms.auth.service.UserService;
+import com.pms.exception.BadRequestException;
+import com.pms.models.dto.auth.CreateUserResponse;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.UserRequestPostProcessor;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+@WebMvcTest({AuthController.class, UserController.class})
+@Import(SecurityConfig.class)
+class AuthApiTest {
+
+  private static final String LOGIN = "{\"email\":\"ann@pms.ie\",\"password\":\"Secret@123\"}";
+  private static final String NEW_USER =
+      "{\"email\":\"ann@pms.ie\",\"password\":\"Secret@123\",\"role\":\"ROLE_DOCTOR\",\"domainId\":3}";
+  private static final UserRequestPostProcessor ADMIN = user("1").roles("HEALTHCARE_ADMIN");
+
+  @Autowired private MockMvc mvc;
+  @MockitoBean private AuthService authService;
+  @MockitoBean private UserService userService;
+
+  @Test
+  void loginNeedsNoToken() throws Exception {
+    when(authService.login(any()))
+        .thenReturn(TokenResponse.builder().accessToken("jwt").tokenType("Bearer").build());
+
+    mvc.perform(post("/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(LOGIN))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.accessToken").value("jwt"));
+  }
+
+  @Test
+  void wrongPasswordIsUnauthorized() throws Exception {
+    when(authService.login(any())).thenThrow(new BadCredentialsException("Invalid credentials"));
+
+    mvc.perform(post("/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(LOGIN))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.description").value("Invalid credentials"));
+  }
+
+  @Test
+  void adminCreatesAndDisablesUsers() throws Exception {
+    when(userService.create(any())).thenReturn(CreateUserResponse.builder().id(4L).build());
+
+    mvc.perform(
+            post("/v1/users").with(ADMIN).contentType(MediaType.APPLICATION_JSON).content(NEW_USER))
+        .andExpect(status().isCreated())
+        .andExpect(header().string("Location", "http://localhost/v1/users/4"));
+    mvc.perform(delete("/v1/users/domain/3").with(ADMIN).param("role", "ROLE_DOCTOR"))
+        .andExpect(status().isNoContent());
+    verify(userService).disableByDomainId(3L, "ROLE_DOCTOR");
+  }
+
+  @Test
+  void duplicateEmailIsABadRequest() throws Exception {
+    when(userService.create(any())).thenThrow(new BadRequestException("already exists"));
+
+    mvc.perform(
+            post("/v1/users").with(ADMIN).contentType(MediaType.APPLICATION_JSON).content(NEW_USER))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.description").value("already exists"));
+  }
+
+  @Test
+  void userManagementIsForAdminsOnly() throws Exception {
+    mvc.perform(delete("/v1/users/domain/3").param("role", "ROLE_DOCTOR"))
+        .andExpect(status().isUnauthorized());
+    mvc.perform(
+            delete("/v1/users/domain/3").param("role", "ROLE_DOCTOR").with(user("2").roles("DOCTOR")))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void refreshIsForAdminsOnly() throws Exception {
+    mvc.perform(post("/actuator/refresh")).andExpect(status().isUnauthorized());
+    mvc.perform(post("/actuator/refresh").with(user("2").roles("DOCTOR")))
+        .andExpect(status().isForbidden());
+  }
+}

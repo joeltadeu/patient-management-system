@@ -1,33 +1,30 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
+
     <parent>
         <groupId>com.pms</groupId>
         <artifactId>pms</artifactId>
         <version>0.0.1-SNAPSHOT</version>
         <relativePath>../../pom.xml</relativePath>
     </parent>
+
     <artifactId>e2e-tests</artifactId>
-    <packaging>jar</packaging>
     <name>tests-integration-pms</name>
     <description>Integration tests using Karate Framework</description>
 
     <properties>
-        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <java.version>21</java.version>
-        <maven.compiler.version>3.13.0</maven.compiler.version>
-        <maven.compiler.source>${java.version}</maven.compiler.source>
-        <maven.compiler.target>${java.version}</maven.compiler.target>
+        <!-- these modules test the running system, so they have no code of their own to cover -->
+        <jacoco.skip>true</jacoco.skip>
+        <skip.e2e>true</skip.e2e>
+        <karate.env>local</karate.env>
         <karate.version>2.0.0</karate.version>
-        <junit-jupiter.version>5.10.1</junit-jupiter.version>
         <javafaker.version>1.0.2</javafaker.version>
-        <logback.version>1.5.16</logback.version>
     </properties>
 
     <dependencies>
-        <!-- Karate Framework -->
         <dependency>
             <groupId>io.karatelabs</groupId>
             <artifactId>karate-junit6</artifactId>
@@ -35,23 +32,15 @@
             <scope>test</scope>
         </dependency>
         <dependency>
-            <groupId>org.junit.jupiter</groupId>
-            <artifactId>junit-jupiter</artifactId>
-            <version>${junit-jupiter.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <!-- Java Faker for Random Test Data -->
-        <dependency>
             <groupId>com.github.javafaker</groupId>
             <artifactId>javafaker</artifactId>
             <version>${javafaker.version}</version>
+            <scope>test</scope>
         </dependency>
-
-        <!-- Logback for Logging -->
         <dependency>
-            <groupId>ch.qos.logback</groupId>
-            <artifactId>logback-classic</artifactId>
-            <version>${logback.version}</version>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 
@@ -70,20 +59,10 @@
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-compiler-plugin</artifactId>
-                <version>${maven.compiler.version}</version>
-                <configuration>
-                    <encoding>UTF-8</encoding>
-                    <source>${java.version}</source>
-                    <target>${java.version}</target>
-                </configuration>
-            </plugin>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.5.2</version>
                 <configuration>
-                    <argLine>-Dfile.encoding=UTF-8</argLine>
+                    <!-- needs the whole system running: enable with -De2e -->
+                    <skipTests>${skip.e2e}</skipTests>
                     <systemPropertyVariables>
                         <karate.env>${karate.env}</karate.env>
                     </systemPropertyVariables>
@@ -91,4 +70,18 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <id>e2e</id>
+            <activation>
+                <property>
+                    <name>e2e</name>
+                </property>
+            </activation>
+            <properties>
+                <skip.e2e>false</skip.e2e>
+            </properties>
+        </profile>
+    </profiles>
 </project>

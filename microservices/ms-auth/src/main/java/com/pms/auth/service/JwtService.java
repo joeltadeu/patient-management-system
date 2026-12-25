@@ -33,7 +33,7 @@ public class JwtService {
   }
 
   /**
-   * Builds a signed HS512 JWT. Claims carried: sub (userId), roles (list), domainId (doctor/patient
+   * Builds a signed JWT; the HMAC strength (HS256/384/512) follows the length of the secret. Claims carried: sub (userId), roles (list), domainId (doctor/patient
    * row id).
    */
   public String generateAccessToken(User user) {

@@ -6,14 +6,15 @@ import com.pms.exception.NotFoundException;
 import com.pms.exception.ServiceUnavailableException;
 import com.pms.exception.model.AttributeMessage;
 import com.pms.exception.model.ExceptionResponse;
-import java.nio.file.AccessDeniedException;
-import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.security.authorization.AuthorizationDeniedException;
-import org.springframework.validation.FieldError;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.method.ParameterErrors;
 import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -24,21 +25,29 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+/**
+ * Maps exceptions to the platform's common {@link ExceptionResponse} body. Each service activates it
+ * by extending it in its own {@code ControllerExceptionHandler}.
+ */
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
   private static final String VALIDATION_EXCEPTION_MSG = "Validation Exception";
+  private static final String UNEXPECTED_ERROR_MSG = "An unexpected error occurred";
 
+  /** Authenticated, but not allowed: 403. {@code AuthorizationDeniedException} is a subclass. */
   @ExceptionHandler(AccessDeniedException.class)
   @ResponseBody
   public ResponseEntity<ExceptionResponse> accessDeniedException(AccessDeniedException e) {
-    ExceptionResponse err = new ExceptionResponse(HttpStatus.UNAUTHORIZED, e.getMessage());
-    return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(err);
+    ExceptionResponse err = new ExceptionResponse(HttpStatus.FORBIDDEN, e.getMessage());
+    return ResponseEntity.status(HttpStatus.FORBIDDEN).body(err);
   }
 
-  @ExceptionHandler(AuthorizationDeniedException.class)
+  /** Not authenticated, for example a wrong password at login: 401. */
+  @ExceptionHandler(AuthenticationException.class)
   @ResponseBody
-  public ResponseEntity<ExceptionResponse> authorizationDeniedException(AuthorizationDeniedException e) {
+  public ResponseEntity<ExceptionResponse> authenticationException(AuthenticationException e) {
     ExceptionResponse err = new ExceptionResponse(HttpStatus.UNAUTHORIZED, e.getMessage());
     return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(err);
   }
@@ -48,16 +57,10 @@ public class GlobalExceptionHandler {
   public ResponseEntity<ExceptionResponse> methodArgumentNotValidException(
       MethodArgumentNotValidException e) {
     ExceptionResponse err = new ExceptionResponse(HttpStatus.BAD_REQUEST, VALIDATION_EXCEPTION_MSG);
-    Map<String, AttributeMessage> errors = new HashMap<>();
-    for (FieldError x : e.getBindingResult().getFieldErrors()) {
-      if (errors.containsKey(x.getField())) {
-        AttributeMessage attributeMessage = errors.get((x.getField()));
-        attributeMessage.addError(x.getDefaultMessage());
-      } else {
-        errors.put(x.getField(), new AttributeMessage(x.getField(), x.getDefaultMessage()));
-      }
-    }
-
+    Map<String, AttributeMessage> errors = new LinkedHashMap<>();
+    e.getBindingResult()
+        .getFieldErrors()
+        .forEach(x -> addError(errors, x.getField(), x.getDefaultMessage()));
     err.getAttributes().addAll(errors.values());
 
     return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(err);
@@ -68,26 +71,19 @@ public class GlobalExceptionHandler {
   public ResponseEntity<ExceptionResponse> handlerMethodValidationException(
       HandlerMethodValidationException e) {
     ExceptionResponse err = new ExceptionResponse(HttpStatus.BAD_REQUEST, VALIDATION_EXCEPTION_MSG);
-    Map<String, AttributeMessage> errors = new HashMap<>();
-
-    // Iterate through all parameter validation results
-    for (ParameterValidationResult validationResult : e.getParameterValidationResults()) {
-      // Get the parameter name
-      String parameterName = validationResult.getMethodParameter().getParameterName();
-
-      for (FieldError error : ((ParameterErrors) validationResult).getFieldErrors()) {
-        String fieldName = error.getField();
-        String errorMessage = error.getDefaultMessage();
-
-        if (errors.containsKey(parameterName)) {
-          AttributeMessage attributeMessage = errors.get(fieldName);
-          attributeMessage.addError(errorMessage);
-        } else {
-          errors.put(parameterName, new AttributeMessage(fieldName, errorMessage));
-        }
+    Map<String, AttributeMessage> errors = new LinkedHashMap<>();
+    for (ParameterValidationResult result : e.getParameterValidationResults()) {
+      if (result instanceof ParameterErrors beanErrors) {
+        beanErrors
+            .getFieldErrors()
+            .forEach(x -> addError(errors, x.getField(), x.getDefaultMessage()));
+      } else {
+        String parameter = result.getMethodParameter().getParameterName();
+        result
+            .getResolvableErrors()
+            .forEach(x -> addError(errors, parameter, x.getDefaultMessage()));
       }
     }
-
     err.getAttributes().addAll(errors.values());
     return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(err);
   }
@@ -124,7 +120,8 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(Exception.class)
   @ResponseBody
   public ResponseEntity<ExceptionResponse> exception(Exception e) {
-    ExceptionResponse err = new ExceptionResponse(HttpStatus.INTERNAL_SERVER_ERROR, e.getMessage());
+    log.error("Unhandled exception", e);
+    ExceptionResponse err = new ExceptionResponse(HttpStatus.INTERNAL_SERVER_ERROR, UNEXPECTED_ERROR_MSG);
     return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(err);
   }
 
@@ -162,5 +159,12 @@ public class GlobalExceptionHandler {
             badRequestException.getMessages());
 
     return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(err);
+  }
+
+  private static void addError(
+      Map<String, AttributeMessage> errors, String attribute, String message) {
+    errors
+        .computeIfAbsent(attribute, name -> new AttributeMessage(name, new ArrayList<>()))
+        .addError(message);
   }
 }

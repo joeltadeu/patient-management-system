@@ -13,8 +13,15 @@ import org.springframework.web.servlet.function.RequestPredicates;
 import org.springframework.web.servlet.function.RouterFunction;
 import org.springframework.web.servlet.function.ServerResponse;
 
+/**
+ * Declares every route the gateway exposes, and which of them need a token.
+ *
+ * <p>The JWT filter comes first, so a rejected request never triggers a service lookup.
+ */
 @Configuration
 public class RouterConfig {
+
+  private static final String ADMIN = "ROLE_HEALTHCARE_ADMIN";
 
   private final JwtValidationGatewayFilterFactory jwtFilter;
 
@@ -22,7 +29,7 @@ public class RouterConfig {
     this.jwtFilter = jwtFilter;
   }
 
-  // ── Config Server — read-only config inspection (no JWT — infra/ops use) ──
+  // ── Config Server — read-only config inspection (admin JWT) ──
   // GET /config/{service}/{profile}  → returns the raw YAML served to that service.
   // The /config prefix is stripped before forwarding so the Config Server
   // receives /{service}/{profile} (not /config/{service}/{profile}).
@@ -35,11 +42,12 @@ public class RouterConfig {
             RequestPredicates.path("/config/**").and(RequestPredicates.method(HttpMethod.GET)),
             http())
         .before(rewritePath("/config/(?<remaining>.*)", "/${remaining}"))
+        .filter(jwtFilter.requireRole(ADMIN))
         .filter(lb("CONFIG-SERVER"))
         .build();
   }
 
-  // ── Per-service actuator proxy — no JWT (internal ops use) ──────────────
+  // ── Per-service actuator proxy (admin JWT) ──────────────
   //
   // The gateway mounts its OWN actuator at /actuator/**, so any route under
   // that prefix is intercepted by the gateway itself and never reaches these
@@ -62,6 +70,7 @@ public class RouterConfig {
                 .and(RequestPredicates.methods(HttpMethod.GET, HttpMethod.POST)),
             http())
         .before(rewritePath("/appointment/(?<remaining>.*)", "/${remaining}"))
+        .filter(jwtFilter.requireRole(ADMIN))
         .filter(lb("APPOINTMENT-SERVICE"))
         .build();
   }
@@ -74,6 +83,7 @@ public class RouterConfig {
                 .and(RequestPredicates.methods(HttpMethod.GET, HttpMethod.POST)),
             http())
         .before(rewritePath("/doctor/(?<remaining>.*)", "/${remaining}"))
+        .filter(jwtFilter.requireRole(ADMIN))
         .filter(lb("DOCTOR-SERVICE"))
         .build();
   }
@@ -86,6 +96,7 @@ public class RouterConfig {
                 .and(RequestPredicates.methods(HttpMethod.GET, HttpMethod.POST)),
             http())
         .before(rewritePath("/patient/(?<remaining>.*)", "/${remaining}"))
+        .filter(jwtFilter.requireRole(ADMIN))
         .filter(lb("PATIENT-SERVICE"))
         .build();
   }
@@ -98,6 +109,7 @@ public class RouterConfig {
                 .and(RequestPredicates.methods(HttpMethod.GET, HttpMethod.POST)),
             http())
         .before(rewritePath("/auth/(?<remaining>.*)", "/${remaining}"))
+        .filter(jwtFilter.requireRole(ADMIN))
         .filter(lb("AUTH-SERVICE"))
         .build();
   }
@@ -188,8 +200,8 @@ public class RouterConfig {
   public RouterFunction<ServerResponse> authUserRoutes() {
     return route("auth-service-users")
         .route(RequestPredicates.path("/v1/users/**"), http())
-        .filter(lb("AUTH-SERVICE"))
         .filter(jwtFilter.apply())
+        .filter(lb("AUTH-SERVICE"))
         .build();
   }
 
@@ -198,8 +210,8 @@ public class RouterConfig {
   public RouterFunction<ServerResponse> appointmentRoutes() {
     return route("appointment-service")
         .route(RequestPredicates.path("/v1/patients/*/appointments/**"), http())
-        .filter(lb("APPOINTMENT-SERVICE"))
         .filter(jwtFilter.apply())
+        .filter(lb("APPOINTMENT-SERVICE"))
         .build();
   }
 
@@ -208,8 +220,8 @@ public class RouterConfig {
   public RouterFunction<ServerResponse> appointmentAdminRoutes() {
     return route("appointment-service-admin")
         .route(RequestPredicates.path("/v1/appointments/**"), http())
-        .filter(lb("APPOINTMENT-SERVICE"))
         .filter(jwtFilter.apply())
+        .filter(lb("APPOINTMENT-SERVICE"))
         .build();
   }
 
@@ -218,8 +230,8 @@ public class RouterConfig {
   public RouterFunction<ServerResponse> doctorRoutes() {
     return route("doctor-service")
         .route(RequestPredicates.path("/v1/doctors/**"), http())
-        .filter(lb("DOCTOR-SERVICE"))
         .filter(jwtFilter.apply())
+        .filter(lb("DOCTOR-SERVICE"))
         .build();
   }
 
@@ -230,8 +242,8 @@ public class RouterConfig {
         .route(
             RequestPredicates.path("/v1/patients").or(RequestPredicates.path("/v1/patients/{id}")),
             http())
-        .filter(lb("PATIENT-SERVICE"))
         .filter(jwtFilter.apply())
+        .filter(lb("PATIENT-SERVICE"))
         .build();
   }
 }

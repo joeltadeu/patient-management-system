@@ -11,7 +11,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.stream.Collectors;
 import javax.crypto.SecretKey;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
@@ -24,7 +23,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * Shared stateless JWT validation filter — lives in lib-commons-pms so every microservice reuses it
  * without duplicating code.
  *
- * <p>What it does: 1. Reads the Bearer token from the Authorization header. 2. Validates the HS512
+ * <p>What it does: 1. Reads the Bearer token from the Authorization header. 2. Validates the HMAC
  * signature and expiry using the shared secret. 3. Extracts roles from the "roles" claim and sets
  * them as granted authorities. 4. Stores userId (sub) and domainId as principal/credentials on the
  * authentication object — controllers can use these for ownership checks.
@@ -64,7 +63,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
       List<String> roles = claims.get(CLAIM_ROLES, List.class);
       var authorities =
-          roles.stream().map(SimpleGrantedAuthority::new).collect(Collectors.toList());
+          roles == null
+              ? List.<SimpleGrantedAuthority>of()
+              : roles.stream().map(SimpleGrantedAuthority::new).toList();
 
       // principal  = userId string  (use in @PreAuthorize for ownership checks)
       // credentials = domainId Long (doctor.id or patient.id; null for admin)
