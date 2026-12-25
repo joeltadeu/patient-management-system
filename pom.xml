@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.0.11</version>
+        <version>4.2.1</version>
         <relativePath/>
     </parent>
 
@@ -20,12 +20,15 @@
 
     <properties>
         <java.version>21</java.version>
-        <spring-cloud.version>2025.1.6</spring-cloud.version>
-        <springdoc-openapi.version>3.0.3</springdoc-openapi.version>
+        <spring-cloud.version>2026.0.1</spring-cloud.version>
+        <springdoc-openapi.version>3.3.1</springdoc-openapi.version>
         <!-- keep in step with the version springdoc brings in -->
-        <swagger-annotations.version>2.2.47</swagger-annotations.version>
+        <swagger-annotations.version>3.0.0</swagger-annotations.version>
         <jjwt.version>0.13.0</jjwt.version>
-        <loki-logback-appender.version>1.5.2</loki-logback-appender.version>
+        <loki-logback-appender.version>2.1.1</loki-logback-appender.version>
+        <!-- transitive (Eureka, Feign): these replace versions with known vulnerabilities -->
+        <guava.version>33.8.0-jre</guava.version>
+        <httpclient.version>4.5.14</httpclient.version>
         <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
         <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
     </properties>
@@ -88,13 +91,23 @@
             </dependency>
             <dependency>
                 <groupId>io.swagger.core.v3</groupId>
-                <artifactId>swagger-annotations-jakarta</artifactId>
+                <artifactId>swagger-annotations</artifactId>
                 <version>${swagger-annotations.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.github.loki4j</groupId>
                 <artifactId>loki-logback-appender</artifactId>
                 <version>${loki-logback-appender.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.google.guava</groupId>
+                <artifactId>guava</artifactId>
+                <version>${guava.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.httpcomponents</groupId>
+                <artifactId>httpclient</artifactId>
+                <version>${httpclient.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
