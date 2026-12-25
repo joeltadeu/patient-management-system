@@ -1,6 +1,6 @@
 package com.pms.performance.payload;
 
-import com.github.javafaker.Faker;
+import net.datafaker.Faker;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Random;

@@ -18,9 +18,9 @@
     <properties>
         <!-- these modules test the running system, so they have no code of their own to cover -->
         <jacoco.skip>true</jacoco.skip>
-        <gatling.version>3.15.0</gatling.version>
-        <gatling-maven-plugin.version>4.12.2</gatling-maven-plugin.version>
-        <javafaker.version>1.0.2</javafaker.version>
+        <gatling.version>3.17.0</gatling.version>
+        <gatling-maven-plugin.version>4.23.0</gatling-maven-plugin.version>
+        <datafaker.version>3.0.0</datafaker.version>
     </properties>
 
     <dependencies>
@@ -41,9 +41,9 @@
             <scope>test</scope>
         </dependency>
         <dependency>
-            <groupId>com.github.javafaker</groupId>
-            <artifactId>javafaker</artifactId>
-            <version>${javafaker.version}</version>
+            <groupId>net.datafaker</groupId>
+            <artifactId>datafaker</artifactId>
+            <version>${datafaker.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>

@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.0.4</version>
+        <version>4.0.11</version>
         <relativePath/>
     </parent>
 
@@ -20,11 +20,11 @@
 
     <properties>
         <java.version>21</java.version>
-        <spring-cloud.version>2025.1.1</spring-cloud.version>
-        <springdoc-openapi.version>3.0.1</springdoc-openapi.version>
+        <spring-cloud.version>2025.1.6</spring-cloud.version>
+        <springdoc-openapi.version>3.0.3</springdoc-openapi.version>
         <!-- keep in step with the version springdoc brings in -->
-        <swagger-annotations.version>2.2.41</swagger-annotations.version>
-        <jjwt.version>0.12.6</jjwt.version>
+        <swagger-annotations.version>2.2.47</swagger-annotations.version>
+        <jjwt.version>0.13.0</jjwt.version>
         <loki-logback-appender.version>1.5.2</loki-logback-appender.version>
         <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
         <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>

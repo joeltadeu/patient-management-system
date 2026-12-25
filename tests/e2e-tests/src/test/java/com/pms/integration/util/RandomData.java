@@ -1,6 +1,6 @@
 package com.pms.integration.util;
 
-import com.github.javafaker.Faker;
+import net.datafaker.Faker;
 
 public class RandomData {
   private static final Faker faker = new Faker();

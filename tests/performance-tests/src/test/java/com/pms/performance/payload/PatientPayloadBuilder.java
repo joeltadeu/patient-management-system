@@ -1,10 +1,7 @@
 package com.pms.performance.payload;
 
-import com.github.javafaker.Faker;
-import java.time.LocalDate;
-import java.time.ZoneId;
+import net.datafaker.Faker;
 import java.time.format.DateTimeFormatter;
-import java.util.Date;
 
 public class PatientPayloadBuilder {
 
@@ -43,9 +40,7 @@ public class PatientPayloadBuilder {
   }
 
   private static String randomDateOfBirth() {
-    Date birthday = faker.date().birthday(0, 90);
-    LocalDate localDate = birthday.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
-    return localDate.format(DATE_FORMATTER);
+    return faker.timeAndDate().birthday(0, 90).format(DATE_FORMATTER);
   }
 
   private static String randomAddress() {
