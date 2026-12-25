@@ -12,6 +12,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+/** Data to create or update a patient. The initial password is only used on creation. */
 @Getter
 @AllArgsConstructor
 @NoArgsConstructor

@@ -16,6 +16,10 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+/**
+ * Stateless JWT security: which roles may call each endpoint. Ownership is checked in the
+ * controller.
+ */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity // enables @PreAuthorize on UserController

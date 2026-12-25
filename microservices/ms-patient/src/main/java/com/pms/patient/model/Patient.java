@@ -10,6 +10,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/** A patient. The login account is kept by the auth service. */
 @Entity
 @Builder
 @NoArgsConstructor

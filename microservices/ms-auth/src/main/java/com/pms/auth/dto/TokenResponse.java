@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 import lombok.Data;
 
+/** The access token given after a successful login. */
 @Data
 @Builder
 public class TokenResponse {

@@ -6,6 +6,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import lombok.*;
 
+/** A medical speciality a doctor can have. */
 @Entity
 @Builder
 @NoArgsConstructor

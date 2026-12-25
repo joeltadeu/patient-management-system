@@ -11,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+/** Public login endpoint. */
 @RestController
 @RequestMapping("/v1/auth")
 @RequiredArgsConstructor

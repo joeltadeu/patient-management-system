@@ -10,6 +10,9 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
+/**
+ * An appointment. The doctor and patient belong to other services, so only their ids are stored.
+ */
 @Entity
 @Builder
 @NoArgsConstructor

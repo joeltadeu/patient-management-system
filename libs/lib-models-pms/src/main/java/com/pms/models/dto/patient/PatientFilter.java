@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+/** Optional filters for listing patients. */
 @EqualsAndHashCode(callSuper = true)
 @Data
 public class PatientFilter extends PmsFilter {

@@ -16,6 +16,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
+/** Criteria API implementation of the filtered queries, newest first. */
 public class DoctorRepositoryImpl implements DoctorRepositoryCustom {
 
   @PersistenceContext private final EntityManager entityManager;

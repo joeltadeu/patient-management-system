@@ -10,6 +10,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+/** Checks credentials and issues tokens. Every failure gives the same answer. */
 @Service
 @Slf4j
 @RequiredArgsConstructor

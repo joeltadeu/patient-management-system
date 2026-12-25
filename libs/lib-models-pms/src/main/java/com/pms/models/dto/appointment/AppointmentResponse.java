@@ -7,6 +7,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/** An appointment with its doctor and patient, or only their ids when those services are down. */
 @Data
 @Builder
 @AllArgsConstructor

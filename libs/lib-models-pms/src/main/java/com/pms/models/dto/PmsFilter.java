@@ -5,6 +5,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.springframework.data.domain.Sort;
 
+/** Paging and sorting parameters shared by all list endpoints. */
 @Data
 @NoArgsConstructor
 public class PmsFilter {

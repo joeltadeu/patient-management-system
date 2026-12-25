@@ -25,6 +25,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.stereotype.Service;
 
+/**
+ * Appointment rules: the doctor and patient must exist, and only scheduled appointments can change.
+ */
 @Service
 @Slf4j
 @RequiredArgsConstructor

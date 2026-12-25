@@ -1,5 +1,5 @@
 ![Java](https://img.shields.io/badge/Java-21-orange)
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://mit-license.org/)
 
 # PMS Integration Test
 
@@ -48,7 +48,7 @@ Each service has its own feature file and Java test runner.
 
 ### Dynamic Test Data
 
-The project uses Java Faker (via RandomData.java) to generate:
+The project uses Datafaker (via RandomData.java) to generate:
 
 - Random first names
 - Random last names
@@ -61,7 +61,7 @@ This ensures test isolation and avoids collisions.
 ## 📁 Project Structure
 
 ````arduino
-tests-integration-pms/
+e2e-tests/
 │
 ├── pom.xml
 ├── src/test/java/com/pms/integration/
@@ -69,12 +69,16 @@ tests-integration-pms/
 │   ├── DoctorServiceTest.java
 │   ├── PatientServiceTest.java
 │   ├── TestRunner.java
-│   ├── RandomData.java
+│   ├── util/RandomData.java
 │   └── features/
 │       ├── _config.json
+│       ├── Auth.feature
 │       ├── Appointment.feature
+│       ├── AppointmentSteps.feature
 │       ├── Doctor.feature
+│       ├── DoctorSteps.feature
 │       ├── Patient.feature
+│       ├── PatientSteps.feature
 │       └── data/
 │           ├── appointment_request.json
 │           ├── doctor_request.json
@@ -111,7 +115,7 @@ Executes only the Appointment.feature scenarios tagged with @AppointmentService.
 
 `RandomData.java`
 
-Utility class using Java Faker to generate:
+Utility class using Datafaker to generate:
 
 - Random first names
 - Random last names
@@ -154,48 +158,50 @@ Configures logging for:
 ````xml
 <dependency>
     <groupId>io.karatelabs</groupId>
-    <artifactId>karate-junit5</artifactId>
+    <artifactId>karate-junit6</artifactId>
     <version>${karate.version}</version>
     <scope>test</scope>
 </dependency>
 ````
 
-Karate version: 1.5.2
+Karate version: 2.1.5
 
 ---
 
 ## 💻 Running the Tests
 
-To execute all tests, use the following Maven command:
+The tests need the whole system running, so a normal build skips them and `-De2e` turns them on. Wait about a minute after start-up for every service to appear in Eureka.
+
+To execute all tests, run from the root of the repository:
 
 ````bash
-mvn test
+./mvnw -pl tests/e2e-tests -De2e test
 ````
 
 Run only Patient tests:
 
 ````bash
-mvn -Dtest=PatientServiceTest test
+./mvnw -pl tests/e2e-tests -De2e -Dtest=PatientServiceTest test
 ````
 
 Run only Doctor tests:
 
 ````bash
-mvn -Dtest=DoctorServiceTest test
+./mvnw -pl tests/e2e-tests -De2e -Dtest=DoctorServiceTest test
 ````
 
 Run only Appointment tests:
 
 ````bash
-mvn -Dtest=AppointmentServiceTest test
+./mvnw -pl tests/e2e-tests -De2e -Dtest=AppointmentServiceTest test
 ````
 
 Run with a specific environment:
 
 ````bash
-mvn test -Dkarate.env=local
-mvn test -Dkarate.env=k8s
-mvn test -Dkarate.env=swarm
+./mvnw -pl tests/e2e-tests -De2e test -Dkarate.env=local
+./mvnw -pl tests/e2e-tests -De2e test -Dkarate.env=k8s
+./mvnw -pl tests/e2e-tests -De2e test -Dkarate.env=swarm
 ````
 
 ---

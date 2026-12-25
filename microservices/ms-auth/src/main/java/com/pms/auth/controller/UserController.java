@@ -16,6 +16,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+/** Account management, for administrators only. */
 @RestController
 @RequestMapping("/v1/users")
 @RequiredArgsConstructor

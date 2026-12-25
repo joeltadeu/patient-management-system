@@ -17,8 +17,7 @@
               "script": {
                 "exec": [
                   "var jsonData = pm.response.json();\r",
-                  "pm.collectionVariables.set(\"accessToken\", jsonData.accessToken);\r",
-                  "pm.collectionVariables.set(\"refreshToken\", jsonData.refreshToken);"
+                  "pm.collectionVariables.set(\"accessToken\", jsonData.accessToken);\r"
                 ],
                 "type": "text/javascript",
                 "packages": {},
@@ -60,8 +59,7 @@
               "script": {
                 "exec": [
                   "var jsonData = pm.response.json();\r",
-                  "pm.collectionVariables.set(\"accessToken\", jsonData.accessToken);\r",
-                  "pm.collectionVariables.set(\"refreshToken\", jsonData.refreshToken);"
+                  "pm.collectionVariables.set(\"accessToken\", jsonData.accessToken);\r"
                 ],
                 "type": "text/javascript",
                 "packages": {},
@@ -103,8 +101,7 @@
               "script": {
                 "exec": [
                   "var jsonData = pm.response.json();\r",
-                  "pm.collectionVariables.set(\"accessToken\", jsonData.accessToken);\r",
-                  "pm.collectionVariables.set(\"refreshToken\", jsonData.refreshToken);"
+                  "pm.collectionVariables.set(\"accessToken\", jsonData.accessToken);\r"
                 ],
                 "type": "text/javascript",
                 "packages": {},
@@ -231,7 +228,17 @@
               },
               "response": []
             }
-          ]
+          ],
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{accessToken}}",
+                "type": "string"
+              }
+            ]
+          }
         },
         {
           "name": "create",
@@ -553,7 +560,17 @@
               },
               "response": []
             }
-          ]
+          ],
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{accessToken}}",
+                "type": "string"
+              }
+            ]
+          }
         },
         {
           "name": "create",
@@ -923,7 +940,17 @@
               },
               "response": []
             }
-          ]
+          ],
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{accessToken}}",
+                "type": "string"
+              }
+            ]
+          }
         },
         {
           "name": "create",

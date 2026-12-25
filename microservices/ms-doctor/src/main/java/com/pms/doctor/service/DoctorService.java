@@ -16,6 +16,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/** Doctor rules, keeping each doctor in step with a login account in the auth service. */
 @Service
 @Slf4j
 @RequiredArgsConstructor

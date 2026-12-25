@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/** The doctor details shown inside an appointment. */
 @Data
 @Builder
 @AllArgsConstructor

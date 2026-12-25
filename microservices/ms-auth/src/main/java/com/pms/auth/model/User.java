@@ -9,6 +9,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/** A login account. {@code domainId} is the id of the doctor or patient it belongs to. */
 @Entity
 @Table(name = "users")
 @Data

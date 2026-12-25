@@ -11,6 +11,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.stereotype.Component;
 
+/** Converts between appointment entities and API objects. */
 @Component
 public class AppointmentMapper {
 

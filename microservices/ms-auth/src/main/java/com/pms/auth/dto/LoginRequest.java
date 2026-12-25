@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
+/** Email and password of a login attempt. */
 @Data
 public class LoginRequest {
 

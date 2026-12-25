@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+/** Optional filters for listing appointments. */
 @EqualsAndHashCode(callSuper = true)
 @Data
 public class AppointmentFilter extends PmsFilter {

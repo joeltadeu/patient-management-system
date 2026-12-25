@@ -28,6 +28,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+/** REST API for appointments. Patients only reach their own; administrators reach all. */
 @RestController
 @AllArgsConstructor
 @Slf4j

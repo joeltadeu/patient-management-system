@@ -32,6 +32,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+/** REST API for patients. Patients reach their own record; administrators reach all. */
 @RestController
 @RequestMapping("/v1/patients")
 @AllArgsConstructor

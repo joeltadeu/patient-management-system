@@ -7,6 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+/** Data to create or update an appointment. The patient comes from the URL. */
 @Getter
 @AllArgsConstructor
 @NoArgsConstructor

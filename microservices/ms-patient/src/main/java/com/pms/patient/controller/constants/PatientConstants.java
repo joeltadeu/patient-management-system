@@ -1,5 +1,6 @@
 package com.pms.patient.controller.constants;
 
+/** Example bodies for the OpenAPI documentation of patients. */
 public class PatientConstants {
   public static final String PATIENT_EXAMPLE_ERROR_404_NOT_FOUND =
       """

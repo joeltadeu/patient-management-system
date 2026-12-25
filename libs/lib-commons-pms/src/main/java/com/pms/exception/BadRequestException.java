@@ -7,6 +7,7 @@ import lombok.Getter;
 import lombok.ToString;
 import org.springframework.http.HttpStatus;
 
+/** The request breaks a business rule, such as a duplicate email. Maps to HTTP 400. */
 @Getter
 @ToString
 public class BadRequestException extends RuntimeException {

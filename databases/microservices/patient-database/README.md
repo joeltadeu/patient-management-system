@@ -1,41 +1,30 @@
-# review-database
+# patient-database
 
-## Overview:
+## Overview
 
-Project responsible for creating the database used by the [ms-review-service]() microservice for managing reviews
+Creates and seeds the `pms-patient` schema used by [ms-patient](../../../microservices/ms-patient), which stores patients. The [Flyway](https://documentation.red-gate.com/flyway) scripts are in `src/main/resources/db/migration`, and they run when this application starts.
+
+Docker Compose does not need this project: it creates all four schemas from [databases/scripts/pms-management.sql](../../scripts/pms-management.sql). A change to one must be made in the other too.
 
 ## Entity Relationship Diagram (DER)
-![Alt text](../../../_assets/review-der.png?raw=true "Review DER")
 
-## Build & Run
+![Alt text](../../../__assets/images/patient-der.png?raw=true "Patient DER")
 
-Create docker image
-```bash
-docker build -f Dockerfile -t review-database:1.0.0 .
-```
+## Run the migrations
 
-Run application as a container
-```bash
-docker run -d -p 8090:8090  --env PROFILE=docker -i -t review-database:1.0.0 
-```
-
-## Commands
-
-Migrates a database schema to the current version
+Create the schema first (``CREATE DATABASE `pms-patient`;``). Then, from the root of the repository:
 
 ```bash
-mvn clean flyway:migrate -Dflyway.configFiles=flyway-{ENVIROMNENT}.conf
-```
-Prints current status/version of a database schema
-```bash
-mvn clean flyway:info -Dflyway.configFiles=flyway-{ENVIROMNENT}.conf
+./mvnw -pl databases/microservices/patient-database spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
-## Version
+The `local` profile uses MariaDB on `localhost:3306`. For another server, set `database.url`, `database.username` and `database.password`.
 
-### 1.0.0
+Never edit a script that has already run: Flyway rejects it. Add a new one with a higher version.
 
-- Spring-Boot 3.3.3
-- MySQL 8.0
-- Flyaway
-- Java 17
+## Stack
+
+- Java 21
+- Spring Boot 4.2.1
+- Flyway
+- MariaDB

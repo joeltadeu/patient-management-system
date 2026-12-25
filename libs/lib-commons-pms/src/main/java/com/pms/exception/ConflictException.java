@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.ToString;
 import org.springframework.http.HttpStatus;
 
+/** The record is in a state that does not allow the operation. Maps to HTTP 409. */
 @Getter
 @ToString
 public class ConflictException extends RuntimeException {

@@ -6,6 +6,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 
+/** Database access for appointments. */
 @Repository
 public interface AppointmentRepository extends JpaRepository<Appointment,Long>, AppointmentRepositoryCustom {
     Optional<Appointment> findByIdAndPatientId(Long id, Long patientId);

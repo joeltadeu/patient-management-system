@@ -1,6 +1,6 @@
 ![Java](https://img.shields.io/badge/Java-21-orange)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.x-brightgreen)
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.1-brightgreen)
+[![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://mit-license.org/)
 
 ## Appointment Microservice
 
@@ -25,24 +25,22 @@ The Appointment Service API handles the scheduling and tracking of medical consu
 
 ## 📚 API Endpoints
 
-### Retrieve Appointment by ID
-- **Endpoint:** `GET /api/v1/appointments/{id}`
-- **Description:** Fetches details of a specific appointment by its ID.
-  - **Response:** `200 OK` with a JSON object of the appointment.
+Every request needs a JWT (`Authorization: Bearer <token>`). Patients work with their own appointments only, and administrators can do everything.
 
-Response Example:
-```json
-{
-  "id": 1,
-  "doctorId": 101,
-  "patientId": 202,
-  "appointmentDate": "2024-07-15T10:00:00",
-  "status": "SCHEDULED"
-}
-```
+| Method | Endpoint                                            | Description                                        |
+|--------|-----------------------------------------------------|----------------------------------------------------|
+| POST   | `/v1/patients/{patientId}/appointments`             | Create an appointment                              |
+| GET    | `/v1/patients/{patientId}/appointments`             | List the patient's appointments (paged)            |
+| GET    | `/v1/patients/{patientId}/appointments/{id}`        | Get an appointment                                 |
+| PUT    | `/v1/patients/{patientId}/appointments/{id}`        | Update a scheduled appointment                     |
+| POST   | `/v1/patients/{patientId}/appointments/{id}/cancel` | Cancel a scheduled appointment                     |
+| DELETE | `/v1/patients/{patientId}/appointments/{id}`        | Delete a scheduled appointment (administrators)    |
+| GET    | `/v1/appointments`                                  | List all appointments (administrators)             |
+
+Changing an appointment that is no longer `SCHEDULED` returns `409 Conflict`. When the doctor or patient service is down, reads return only their ids and writes return `503`.
 
 ### Create New Appointment
-- **Endpoint:** `POST /api/v1/appointments`
+- **Endpoint:** `POST /v1/patients/{patientId}/appointments`
 - **Description:** Schedules a new appointment between a doctor and a patient.
 - **Response:** `201 Created` with a JSON object of the created appointment.
    
@@ -52,7 +50,6 @@ Request Example:
   "title": "Knee Pain Consultation",
   "type": "CONSULTATION",
   "startTime": "2025-10-20T14:30:00",
-  "patientId": 6,
   "doctorId": 5,
   "description": "Patient is experiencing persistent knee pain after running. Initial consultation to diagnose the issue."
 }
@@ -91,30 +88,30 @@ Response Example:
 ### OpenAPI / Swagger
 Once service is running, you can access the interactive API documentation:
 
-http://localhost:9083/swagger-ui.html
+http://localhost:8083/swagger-ui/index.html
 
 ![Alt text](../../__assets/images/appointment-openapi-documentation.png?raw=true "OpenAPI Documentation Example")
 
 ### Postman Collection
 
 A **Postman collection** is provided to test all APIs.
-- Location: `/documentation/postman/PMS.postman_collection.json`
+- Location: `../../__assets/postman-collection/PMS.postman_collection.json`
 
 ---
 
 ## 🔨 Build Project & Running Locally
 
-To build the entire project using Maven:
+To build the entire project, from the root of the repository:
 
 ```bash
-mvn clean install
+./mvnw clean install
 ```
 
 ### Running Locally
-To run a microservice locally using the command:
+From the root of the repository, with `JWT_SECRET` set and MariaDB on `localhost:3306`:
 
-```bashbash
-mvn spring-boot:run -Dspring-boot.run.profiles=local
+```bash
+./mvnw -pl microservices/ms-appointment spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
 ### Running as a Container
@@ -124,24 +121,24 @@ Microservice includes a **Dockerfile** to build a lightweight, secure container 
 ```dockerfile
 FROM gcr.io/distroless/java21-debian13
 
-ADD target/appointment-service.jar appointment-service.jar
+ADD target/appointment-service.jar app.jar
 
-EXPOSE 9083
+EXPOSE 8083
 
-ENTRYPOINT ["java", "-Dspring.profiles.active=${SPRING_PROFILES_ACTIVE}", "-jar", "/appointment-service.jar"]
+ENTRYPOINT ["java", "-jar", "/app.jar"]
 ```
 
-Execute the command below to run the container individually (requires database setup):
+Execute the command below to run the container individually (requires the database, Eureka and the Config Server to be running):
 
 ```bash
-docker run -e SPRING_PROFILES_ACTIVE=local -p 9083:9083 appointment-service
+docker run -e SPRING_PROFILES_ACTIVE=docker -e JWT_SECRET=$JWT_SECRET -p 8083:8083 pms/appointment-service
 ```
 ---
 
 ## 🛠️ Stack
 
 - Java 21
-- Spring Boot 3.5.9
+- Spring Boot 4.2.1
 - Spring Data JPA
 - Spring Cloud OpenFeign
 - OpenAPI 3.1.0

@@ -6,6 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/** A patient as returned by the API. */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

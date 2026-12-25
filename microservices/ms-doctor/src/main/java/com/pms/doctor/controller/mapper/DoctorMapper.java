@@ -9,6 +9,7 @@ import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
 import org.springframework.stereotype.Component;
 
+/** Converts between doctor entities and API objects. */
 @Component
 public class DoctorMapper {
 

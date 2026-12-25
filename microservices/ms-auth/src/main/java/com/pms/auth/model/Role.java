@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/** A role a user can have, such as {@code ROLE_DOCTOR}. */
 @Entity
 @Table(name = "roles")
 @Data

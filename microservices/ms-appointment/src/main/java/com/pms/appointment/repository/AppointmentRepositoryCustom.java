@@ -4,6 +4,7 @@ import com.pms.appointment.model.Appointment;
 import com.pms.models.dto.appointment.AppointmentFilter;
 import org.springframework.data.domain.Page;
 
+/** Appointment queries whose conditions depend on the filters given. */
 public interface AppointmentRepositoryCustom {
   Page<Appointment> findAllWithFilters(Long appointmentId, AppointmentFilter filter);
 

@@ -1,5 +1,6 @@
 package com.pms.appointment.controller.constants;
 
+/** Example bodies for the OpenAPI documentation of appointments. */
 public class AppointmentConstants {
     public static final String APPOINTMENT_EXAMPLE_ERROR_404_NOT_FOUND = """
             {

@@ -9,6 +9,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.springframework.http.HttpStatus;
 
+/** Body of every error response. */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

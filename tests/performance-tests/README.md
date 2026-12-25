@@ -1,5 +1,5 @@
 ![Java](https://img.shields.io/badge/Java-21-orange)
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://mit-license.org/)
 
 # PMS Performance Test
 
@@ -55,10 +55,12 @@ src
 │       │   └── PmsLoadSimulation.java
 │       ├── scenario
 │       │   └── PmsEndToEndScenario.java
-│       ├── chains
+│       ├── chain
+│       │   ├── AuthChains.java
 │       │   ├── DoctorChains.java
 │       │   ├── PatientChains.java
 │       │   └── AppointmentChains.java
+│       ├── payload
 │       └── config
 │           └── SimulationConfig.java
 └── resources
@@ -152,14 +154,16 @@ Configuration values are resolved in the following order:
 ### Default Configuration (application.properties)
 
 ```properties
-patientUrl=http://localhost:9081
-doctorUrl=http://localhost:9082
-appointmentUrl=http://localhost:9083
+authUrl=http://localhost:9094
+patientUrl=http://localhost:9094
+doctorUrl=http://localhost:9094
+appointmentUrl=http://localhost:9094
 users=2
 durationMinutes=2
 ```
 
 ### Configurable Parameters
+- `authUrl`: Base URL for Authentication Service
 - `patientUrl`: Base URL for Patient Service
 - `doctorUrl`: Base URL for Doctor Service
 - `appointmentUrl`: Base URL for Appointment Service
@@ -179,27 +183,23 @@ Key libraries required to run Gatling tests:
 </dependency>
 
 <dependency>
-    <groupId>io.gatling</groupId>
-    <artifactId>gatling-app</artifactId>
-    <version>${gatling.version}</version>
-</dependency>
-
-<dependency>
-    <groupId>io.gatling</groupId>
-    <artifactId>gatling-recorder</artifactId>
-    <version>${gatling.version}</version>
+    <groupId>net.datafaker</groupId>
+    <artifactId>datafaker</artifactId>
+    <version>${datafaker.version}</version>
 </dependency>
 ````
 ---
 
 ## 💻 Running the Tests
-To execute the performance tests, use the following Maven command:
+The whole system must be running. From the root of the repository, against the services directly (leave the URLs out to go through the gateway):
 
 ````bash
-mvn gatling:test -Dgatling.simulationClass=com.pms.performance.simulation.PmsLoadSimulation \
--DpatientUrl=http://localhost:9081 \
--DdoctorUrl=http://localhost:9082 \
--DappointmentUrl=http://localhost:9083 \
+./mvnw -f tests/performance-tests/pom.xml gatling:test \
+-Dgatling.simulationClass=com.pms.performance.simulation.PmsLoadSimulation \
+-DauthUrl=http://localhost:8084 \
+-DpatientUrl=http://localhost:8081 \
+-DdoctorUrl=http://localhost:8082 \
+-DappointmentUrl=http://localhost:8083 \
 -Dusers=5 \
 -DdurationMinutes=10
 ````

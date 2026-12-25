@@ -1,5 +1,6 @@
 package com.pms.doctor.controller.constants;
 
+/** Example bodies for the OpenAPI documentation of doctors. */
 public class DoctorConstants {
   public static final String DOCTOR_EXAMPLE_ERROR_404_NOT_FOUND =
       """

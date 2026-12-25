@@ -4,6 +4,9 @@ import java.net.URI;
 
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+/**
+ * What the REST controllers share: constants for the OpenAPI annotations and the Location header.
+ */
 public interface PmsController {
 
     String HTTP_STATUS_CODE_CREATED = "201";

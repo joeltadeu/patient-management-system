@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Objects;
 import org.springframework.data.domain.*;
 
+/** Criteria API implementation of the filtered queries, newest first. */
 public class AppointmentRepositoryImpl implements AppointmentRepositoryCustom {
 
   @PersistenceContext private final EntityManager entityManager;

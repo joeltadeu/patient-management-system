@@ -1,7 +1,7 @@
 ![Java](https://img.shields.io/badge/Java-21-orange)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.x-brightgreen)
-![Spring Cloud Config](https://img.shields.io/badge/Spring%20Cloud%20Config-2025.1.1-blue)
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.1-brightgreen)
+![Spring Cloud Config](https://img.shields.io/badge/Spring%20Cloud%20Config-2026.0.1-blue)
+[![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://mit-license.org/)
 
 # Patient Management System (PMS)
 
@@ -11,21 +11,21 @@ A Patient System Management platform built with Java 21, Spring Boot, and MariaD
 
 The primary goal of this project is to demonstrate a complete microservices ecosystem, showcasing the infrastructure and code required to manage patient data, doctor information, appointments, and authentication. The system is deployed using [Docker Compose](https://docs.docker.com/compose/) for local development and containerised environments.
 
-The system consists of five independent microservices:
+The system consists of four independent microservices:
 
-- **[ms-auth](microservices/ms-auth)**: Handles authentication and user account management. Responsible for login, JWT token issuance, token refresh, and creating/disabling user accounts linked to domain entities.
+- **[ms-auth](microservices/ms-auth)**: Handles authentication and user account management. Responsible for login, JWT token issuance, and creating/disabling user accounts linked to domain entities.
 - **[ms-doctor](microservices/ms-doctor)**: Handles the creation, retrieval, and management of doctor information.
 - **[ms-patient](microservices/ms-patient)**: Manages patient data, including personal details and medical history records.
 - **[ms-appointment](microservices/ms-appointment)**: Orchestrates the scheduling of appointments, integrating with the Doctor and Patient services to validate and retrieve relevant information.
 
 For testing, in addition to unit tests, we have two other projects:
 
-- **[e2e-tests](tests/tests-integration-pms)**: This project aims to create integrated tests using the [Karate](https://github.com/karatelabs/karate) library.
-- **[performance-tests](tests/tests-performance-pms)**: This project aims to create performance tests using the [Gatling](https://docs.gatling.io/) library.
+- **[e2e-tests](tests/e2e-tests)**: This project aims to create integrated tests using the [Karate](https://github.com/karatelabs/karate) library.
+- **[performance-tests](tests/performance-tests)**: This project aims to create performance tests using the [Gatling](https://docs.gatling.io/) library.
 
 Key Technical Features:
 
-- **Database**: Each microservice uses its own dedicated [MariaDB](https://mariadb.com/docs/general-resources/database-theory/introduction-to-relational-databases) schema. Table creation and initial data seeding are handled via Flyway migration scripts located within each service's resources.
+- **Database**: Each microservice uses its own dedicated [MariaDB](https://mariadb.com/docs/general-resources/database-theory/introduction-to-relational-databases) schema. Table creation and initial data seeding are handled via Flyway migration scripts located in [databases/microservices](databases/microservices).
 - **Service Discovery**: [Netflix Eureka](https://spring.io/projects/spring-cloud-netflix) is used for service registration and discovery, allowing services to locate each other by name rather than hardcoded URLs.
 - **API Gateway**: A [Spring Cloud Gateway](https://spring.io/projects/spring-cloud-gateway) sits in front of all microservices, handling routing, JWT validation, and load balancing.
 - **Communication**: Synchronous communication between services is handled via REST using [Spring Cloud OpenFeign](https://spring.io/projects/spring-cloud-openfeign).
@@ -45,7 +45,7 @@ This section presents the **high-level architecture** of the system.
 ## 🛠️ Technology Stack
 
 - Language: Java 21
-- Framework: Spring Boot 4.x
+- Framework: Spring Boot 4.2, Spring Cloud 2026.0
 - Data: Spring Data JPA, MariaDB, Flyway
 - Cloud: Spring Cloud OpenFeign, Spring Cloud Gateway, Netflix Eureka, **Spring Cloud Config**
 - Security: Spring Security, JWT (JSON Web Tokens)
@@ -67,7 +67,7 @@ This section presents the **high-level architecture** of the system.
 The API Gateway is the single entry point for all external requests. It runs on port **9094** and is responsible for:
 
 - **Routing** incoming requests to the appropriate downstream microservice, resolved via Eureka service discovery.
-- **JWT validation** — every protected route passes through a `JwtValidationGatewayFilterFactory` filter before the request is forwarded. Public routes (e.g. `/v1/auth/**`) bypass this filter.
+- **JWT validation** — every protected route passes through a `JwtValidationGatewayFilterFactory` filter before the request is forwarded. Public routes (e.g. `/v1/auth/**`) bypass this filter, and the configuration and actuator routes also need the `HEALTHCARE_ADMIN` role.
 - **Load balancing** — uses Spring Cloud LoadBalancer to distribute traffic across registered instances of each service.
 
 Key configuration (`application.yml`):
@@ -108,7 +108,7 @@ management:
         endpoint: http://localhost:9411/api/v2/spans
 ```
 
-Route definitions are declared programmatically in `RouterConfig.java`. Auth routes under `/v1/auth/**` are public; all other routes require a valid JWT:
+Route definitions are declared programmatically in `RouterConfig.java`. Auth routes under `/v1/auth/**` and the Swagger pages are public, `/config/**` and `/{service}/actuator/**` need an administrator token, and all other routes require a valid JWT. The JWT filter comes before the load balancer, so a rejected request never triggers a service lookup:
 
 ```java
 // Public — no JWT required
@@ -125,8 +125,8 @@ public RouterFunction<ServerResponse> authPublicRoutes() {
 public RouterFunction<ServerResponse> doctorRoutes() {
     return route("doctor-service")
         .route(RequestPredicates.path("/v1/doctors/**"), http())
-        .filter(lb("DOCTOR-SERVICE"))
         .filter(jwtFilter.apply())
+        .filter(lb("DOCTOR-SERVICE"))
         .build();
 }
 ```
@@ -177,7 +177,7 @@ The Config Server is the **centralised configuration hub** for all microservices
 - Runs on port **8888**
 - Registers with Eureka as `config-server`
 - Exposes configuration at: `http://localhost:8888/{service}/{profile}`
-- Accessible through the gateway at: `http://localhost:9094/config/{service}/{profile}`
+- Accessible through the gateway at: `http://localhost:9094/config/{service}/{profile}` (administrator token required)
 
 #### How it works
 
@@ -206,12 +206,18 @@ The `optional:` prefix means the service **starts normally** if the Config Serve
 To apply a configuration change after pushing to the Git repository:
 
 ```bash
-# Refresh a single service
-curl -X POST http://localhost:8083/actuator/refresh
+# Log in as an administrator and keep the accessToken from the response
+curl -X POST http://localhost:9094/v1/auth/login -H "Content-Type: application/json" \
+     -d '{"email":"<admin email>","password":"<admin password>"}'
 
-# Or through the gateway
-curl -X POST http://localhost:9094/config/actuator/refresh
+# Refresh a single service
+curl -X POST http://localhost:8083/actuator/refresh -H "Authorization: Bearer $TOKEN"
+
+# Or through the gateway: /{service}/actuator/refresh
+curl -X POST http://localhost:9094/appointment/actuator/refresh -H "Authorization: Bearer $TOKEN"
 ```
+
+Only `health`, `info` and `prometheus` are open on each service. Every other actuator endpoint needs the `HEALTHCARE_ADMIN` role.
 
 Beans annotated with `@RefreshScope` or `@ConfigurationProperties` (like `AppointmentProperties`) will pick up the new values immediately.
 
@@ -273,8 +279,21 @@ All requests flow through the API Gateway at `http://localhost:9094`. The endpoi
 | GET    | /v1/patients/{patientId}/appointments/{id}       | Get appointment by ID          |
 | PUT    | /v1/patients/{patientId}/appointments/{id}       | Update an appointment          |
 | DELETE | /v1/patients/{patientId}/appointments/{id}       | Delete an appointment          |
-| PATCH  | /v1/patients/{patientId}/appointments/{id}/cancel | Cancel an appointment         |
+| POST   | /v1/patients/{patientId}/appointments/{id}/cancel | Cancel an appointment         |
 | GET    | /v1/appointments                                 | List all appointments (admin)  |
+
+### Error responses
+
+All services answer errors with the same JSON body, built by `GlobalExceptionHandler` in `lib-commons-pms`.
+
+| Status | When                                                                    |
+|--------|-------------------------------------------------------------------------|
+| 400    | The request is invalid; the response lists the fields                   |
+| 401    | The token is missing or invalid, or the login failed                    |
+| 403    | The token is valid but its role or owner does not allow the operation   |
+| 404    | The record, or the doctor or patient of an appointment, does not exist  |
+| 409    | The appointment is not in the `SCHEDULED` state                         |
+| 503    | A service this operation depends on is unavailable                      |
 
 ---
 
@@ -283,17 +302,18 @@ All requests flow through the API Gateway at `http://localhost:9094`. The endpoi
 ### OpenAPI / Swagger
 Once services are running, you can access the interactive API documentation:
 
-- Patient Service: http://localhost:8081/swagger-ui.html
-- Doctor Service: http://localhost:8082/swagger-ui.html
-- Appointment Service: http://localhost:8083/swagger-ui.html
-- Authentication Service: http://localhost:8084/swagger-ui.html
+- Patient Service: http://localhost:8081/swagger-ui/index.html
+- Doctor Service: http://localhost:8082/swagger-ui/index.html
+- Appointment Service: http://localhost:8083/swagger-ui/index.html
+- Authentication Service: http://localhost:8084/swagger-ui/index.html
 
 ![Alt text](__assets/images/openapi-documentation.png?raw=true "OpenAPI Documentation Example")
 
 ### Postman Collection
 
 A **Postman collection** is provided to test all APIs.
-- Location: `/documentation/postman/PMS.postman_collection.json`
+- Environments, in the same folder: `PMS-gateway` (through the gateway) and `PMS-microservices` (each service directly). Run a login request first: it stores the token the others use. The `management` requests need the administrator login.
+- Location: `__assets/postman-collection/PMS.postman_collection.json`
 
 ---
 
@@ -303,7 +323,7 @@ All microservices ship their logs to a central **Loki** instance, which is then 
 
 ### Loki
 
-[Grafana Loki](https://grafana.com/docs/loki/latest/) is a horizontally scalable log aggregation system. Unlike traditional logging stacks, Loki indexes only the metadata labels attached to log lines (such as `app`, `level`, and `traceID`) rather than the full log content. This makes it lightweight and cost-effective while still enabling powerful label-based filtering in Grafana.
+[Grafana Loki](https://grafana.com/docs/loki/latest/) is a horizontally scalable log aggregation system. Unlike traditional logging stacks, Loki indexes only the metadata labels attached to log lines (such as `app`, `host` and `level`) rather than the full log content. This makes it lightweight and cost-effective while still enabling powerful label-based filtering in Grafana.
 
 Each microservice uses the `loki4j` Logback appender to push logs directly to Loki. The configuration is defined in `logback-spring.xml`:
 
@@ -327,15 +347,17 @@ Each microservice uses the `loki4j` Logback appender to push logs directly to Lo
     <http>
       <url>http://loki:3100/loki/api/v1/push</url>
     </http>
-    <format>
-      <label>
-        <pattern>app=${appName},host=${HOSTNAME},traceID=%X{traceId:-NONE},level=%level</pattern>
-        <readMarkers>true</readMarkers>
-      </label>
-      <message>
-        <pattern>${LOG_PATTERN}</pattern>
-      </message>
-    </format>
+    <labels>
+      app=${appName}
+      host=${HOSTNAME}
+      level=%level
+    </labels>
+    <!-- one value per request: as a label it would create a Loki stream for each trace -->
+    <structuredMetadata>traceID=%X{traceId:-NONE}</structuredMetadata>
+    <message>
+      <pattern>${LOG_PATTERN}</pattern>
+    </message>
+    <readMarkers>true</readMarkers>
   </appender>
 
   <springProfile name="docker">
@@ -355,7 +377,8 @@ Each microservice uses the `loki4j` Logback appender to push logs directly to Lo
 ```
 
 - Loki is accessible at: **http://localhost:3100**
-- Logs are queried through the Grafana Explore view using LogQL.
+- Logs are queried through the Grafana Explore view using LogQL. Example: `{app="doctor-service", level="ERROR"}`, or `{app=~".+"} | traceID="<trace id>"` for one request across services.
+- The appender sends logs in batches, so a new line can take up to a minute to appear.
 
 ---
 
@@ -402,7 +425,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: metrics,info,health,prometheus
+        include: metrics,info,health,prometheus,refresh
   endpoint:
     metrics:
       access: read_only
@@ -481,8 +504,8 @@ appointment.setEndTime(appointment.getStartTime().plusMinutes(durationMinutes));
 git commit -am "chore: set appointment duration to 30 minutes"
 git push
 
-# 3. Trigger a live refresh — no restart required
-curl -X POST http://localhost:8083/actuator/refresh
+# 3. Trigger a live refresh with an administrator token — no restart required
+curl -X POST http://localhost:8083/actuator/refresh -H "Authorization: Bearer $TOKEN"
 ```
 
 ---
@@ -518,12 +541,22 @@ resilience4j:
         retry-exceptions:
           - java.io.IOException
           - java.util.concurrent.TimeoutException
+          - feign.RetryableException      # Feign wraps connection failures here
+          - feign.FeignException          # Covers 5xx responses from downstream
+        ignore-exceptions:
+          - feign.FeignException.NotFound      # 404 — not a transient failure
+          - feign.FeignException.BadRequest    # 400 — not a transient failure
       patientClient:
         max-attempts: 3
         wait-duration: 500ms
         retry-exceptions:
           - java.io.IOException
           - java.util.concurrent.TimeoutException
+          - feign.RetryableException
+          - feign.FeignException
+        ignore-exceptions:
+          - feign.FeignException.NotFound
+          - feign.FeignException.BadRequest
 
   circuitbreaker:
     instances:
@@ -536,6 +569,9 @@ resilience4j:
         permitted-number-of-calls-in-half-open-state: 5
         automatic-transition-from-open-to-half-open-enabled: true
         register-health-indicator: true
+        ignore-exceptions:
+          - feign.FeignException.NotFound      # 404 must not count as a circuit failure
+          - feign.FeignException.BadRequest    # 400 must not count as a circuit failure
       patientClient:
         sliding-window-type: COUNT_BASED
         sliding-window-size: 10
@@ -545,6 +581,9 @@ resilience4j:
         permitted-number-of-calls-in-half-open-state: 5
         automatic-transition-from-open-to-half-open-enabled: true
         register-health-indicator: true
+        ignore-exceptions:
+          - feign.FeignException.NotFound
+          - feign.FeignException.BadRequest
 ```
 
 **Configuration explained:**
@@ -553,62 +592,49 @@ resilience4j:
 |---|---|---|
 | `max-attempts` | 3 | Try the call up to 3 times before giving up |
 | `wait-duration` | 500ms | Wait 500 ms between retry attempts |
+| `ignore-exceptions` | 404, 400 | Do not retry, or count as failures, answers that would not change |
 | `sliding-window-size` | 10 | Track the last 10 calls to measure failure rate |
 | `minimum-number-of-calls` | 5 | Require at least 5 calls before the circuit can open |
 | `failure-rate-threshold` | 50 | Open the circuit when ≥ 50% of calls fail |
 | `wait-duration-in-open-state` | 10s | Keep the circuit open for 10 s before trying again |
-| `permitted-number-of-calls-in-half-open-state` | 5 | Allow 5 probe calls when transitioning from OPEN to CLOSED |
+| `permitted-number-of-calls-in-half-open-state` | 5 | Allow 5 probe calls when in the HALF-OPEN state |
 | `automatic-transition-from-open-to-half-open-enabled` | true | Automatically move to HALF-OPEN after the wait duration, without needing a new request to trigger it |
 
-### Code — `AppointmentService.java`
+### Code — `ResilienceClient.java`
 
 ```java
-private static final String DOCTOR_CB = "doctorClient";
-private static final String PATIENT_CB = "patientClient";
-
 // ── Soft fetch — used by reads, degrades gracefully ──────────────────────
 @Retry(name = DOCTOR_CB, fallbackMethod = "fetchDoctorFallback")
-@CircuitBreaker(name = DOCTOR_CB, fallbackMethod = "fetchDoctorFallback")
+@CircuitBreaker(name = DOCTOR_CB)
 public DoctorResponse fetchDoctor(Long doctorId) {
-    log.debug("Fetching doctor id={}", doctorId);
     return doctorClient.findById(doctorId);
 }
 
-@Retry(name = PATIENT_CB, fallbackMethod = "fetchPatientFallback")
-@CircuitBreaker(name = PATIENT_CB, fallbackMethod = "fetchPatientFallback")
-public PatientResponse fetchPatient(Long patientId) {
-    log.debug("Fetching patient id={}", patientId);
-    return patientClient.findById(patientId);
-}
-
-// ── Hard validate — used by writes, blocks on failure ────────────────────
-@Retry(name = DOCTOR_CB, fallbackMethod = "validateDoctorFallback")
-@CircuitBreaker(name = DOCTOR_CB, fallbackMethod = "validateDoctorFallback")
-public DoctorResponse validateDoctor(Long doctorId) {
-    log.debug("Validating doctor id={}", doctorId);
-    return doctorClient.findById(doctorId);
-}
-
-// ── Soft fallback — returns id-only response ──────────────────────────────
 public DoctorResponse fetchDoctorFallback(Long doctorId, Throwable ex) {
-    log.warn("Doctor service unavailable for doctorId={}. Falling back to id-only. Cause: {}",
-        doctorId, ex.getMessage());
     var fallback = new DoctorResponse();
     fallback.setId(doctorId);
     return fallback;
 }
 
-// ── Hard fallback — blocks the write with HTTP 503 ────────────────────────
+// ── Hard validate — used by writes, blocks on failure ────────────────────
+@Retry(name = DOCTOR_CB, fallbackMethod = "validateDoctorFallback")
+@CircuitBreaker(name = DOCTOR_CB)
+public DoctorResponse validateDoctor(Long doctorId) {
+    return doctorClient.findById(doctorId);
+}
+
+// The doctor does not exist: 404
+public DoctorResponse validateDoctorFallback(Long doctorId, FeignException.NotFound ex) {
+    throw new NotFoundException("Doctor with Id %d was not found".formatted(doctorId));
+}
+
+// The service is unavailable: 503
 public DoctorResponse validateDoctorFallback(Long doctorId, Throwable ex) {
-    log.error("Doctor service unavailable for doctorId={}. Blocking write. Cause: {}",
-        doctorId, ex.getMessage());
-    throw new ServiceUnavailableException(
-        "Doctor service is currently unavailable. Cannot validate doctor id %d. Please try again later."
-            .formatted(doctorId));
+    throw new ServiceUnavailableException(...);
 }
 ```
 
-The `@Retry` annotation is evaluated first — it attempts the call up to `max-attempts` times. Only after all retries are exhausted does the `@CircuitBreaker` fallback fire. This ordering ensures transient failures are recovered automatically without opening the circuit prematurely.
+`@Retry` wraps `@CircuitBreaker`, so every attempt goes through the circuit breaker and counts towards its failure rate. The fallback is declared on `@Retry` only: a fallback on the circuit breaker would answer the first failure itself, and no retry would ever happen.
 
 ---
 
@@ -618,21 +644,25 @@ The project includes three types of tests: unit tests, integration tests using K
 
 ### 🧩 Unit tests
 
-Execute the unit tests using the command below:
+Run the unit tests and the coverage check:
+
 ```bash
-mvn test 
+./mvnw verify
 ```
+
+They need no running service: repository tests use an in-memory H2 database, and API tests run with the real security configuration. [JaCoCo](https://www.jacoco.org/jacoco/) fails the build when a module covers less than 80% of its lines. Each module's report is in `target/site/jacoco/index.html`.
 
 ### 🔗 Integration tests
 
 Karate is a testing framework designed for API testing, offering a simplified and expressive syntax to create and execute tests for web services. It integrates seamlessly with HTTP, allowing for straightforward validation of RESTful APIs by enabling testers to define requests and assertions in a readable, concise manner.
 
-Execute the karate tests using the command below:
+The tests need the whole system running, so a normal build skips them. Wait about a minute after start-up for every service to appear in Eureka, then run:
+
 ```bash
-mvn test -Dkarate.env=local
+./mvnw -pl tests/e2e-tests test -De2e -Dkarate.env=local
 ```
 
-Results can be found in the [tests/tests-integration-pms/target/karate-reports]() folder
+Results can be found in the `tests/e2e-tests/target/karate-reports` folder
 
 ![Alt text](__assets/images/karate-results_1.png?raw=true "Karate Test Result")
 
@@ -643,7 +673,7 @@ Gatling is a powerful open-source load testing tool designed to analyze and meas
 Execute the performance tests using the command below:
 
 ```bash
-mvn gatling:test  \
+./mvnw -f tests/performance-tests/pom.xml gatling:test  \
           -Dgatling.simulationClass=com.pms.performance.simulation.PmsLoadSimulation  \
           -DpatientUrl=http://localhost:8081  \
           -DdoctorUrl=http://localhost:8082  \
@@ -655,7 +685,7 @@ mvn gatling:test  \
 
 **Parameters:**
 - `simulationClass`: Gatling simulation class
-- `patientUrl`: Patient service URL
+- `patientUrl`: Patient service URL (all URLs default to the gateway, `http://localhost:9094`)
 - `doctorUrl`: Doctor service URL
 - `appointmentUrl`: Appointment service URL
 - `authUrl`: Authentication service URL
@@ -688,34 +718,41 @@ The `docker-compose.yml` at the root of the project defines and orchestrates the
 Commands:
 
 ```bash
-# 1. Copy and configure environment variables (including CONFIG_GIT_URI)
+# 1. Copy and configure environment variables
 cp .env.example .env
-# Edit .env — set JWT_SECRET and CONFIG_GIT_URI
+# Edit .env — set JWT_SECRET (required, for example from: openssl rand -hex 32) and CONFIG_GIT_URI
 
-# Start all services
-docker compose -f docker-compose.yml up -d
+# 2. Build the jars the images are made from
+./mvnw clean package
+
+# 3. Build the images and start all services
+docker compose up -d --build
 
 # Stop and remove containers
-docker compose -f docker-compose.yml down
+docker compose down
 ```
 
 ---
 
 ## 🔨 Build Project & Running Locally
 
-To build the entire project using Maven:
+The project needs Java 21. Maven comes with the wrapper at the root (`mvnw`, or `mvnw.cmd` on Windows), and one command builds and tests every module:
 
 ```bash
-mvn clean install
+./mvnw clean install
 ```
+
+The root `pom.xml` is the only place where versions and build plugins are declared. The four services share their dependencies through `microservices/pom.xml`.
 
 ### Running Locally
-To run a microservice locally, navigate to its directory and use:
+To run a microservice locally, build the project once with the command above, then run from the root:
 
 ```bash
-cd ms-doctor
-mvn spring-boot:run -Dspring-boot.run.profiles=local
+export JWT_SECRET=$(openssl rand -hex 32)   # use the same value for every service
+./mvnw -pl microservices/ms-doctor spring-boot:run -Dspring-boot.run.profiles=local
 ```
+
+The `local` profile expects MariaDB on `localhost:3306`.
 
 ### Running as a Container
 
@@ -750,7 +787,7 @@ The Distroless image is used for microservices because it contains only the JRE 
 Execute the command below to run a container individually (requires database and Eureka to be running):
 
 ```bash
-docker run -e SPRING_PROFILES_ACTIVE=docker -p 8083:8083 pms/appointment-service
+docker run -e SPRING_PROFILES_ACTIVE=docker -e JWT_SECRET=$JWT_SECRET -p 8083:8083 pms/appointment-service
 ```
 
 ---

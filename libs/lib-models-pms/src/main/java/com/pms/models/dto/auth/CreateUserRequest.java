@@ -11,6 +11,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/** Login account to create for a doctor or patient. */
 @Data
 @Builder
 @NoArgsConstructor

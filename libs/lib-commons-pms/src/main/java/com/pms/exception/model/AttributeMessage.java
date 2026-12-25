@@ -8,6 +8,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/** One invalid field of a request and the reason. */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

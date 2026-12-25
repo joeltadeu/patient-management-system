@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/** The login account that was created, without its password. */
 @Data
 @Builder
 @NoArgsConstructor

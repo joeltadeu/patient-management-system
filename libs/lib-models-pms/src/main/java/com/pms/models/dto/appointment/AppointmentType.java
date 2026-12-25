@@ -1,5 +1,6 @@
 package com.pms.models.dto.appointment;
 
+/** Kinds of appointment. The names are stored in the database. */
 public enum AppointmentType {
   ANNUAL_PHYSICAL,
   CONSULTATION,

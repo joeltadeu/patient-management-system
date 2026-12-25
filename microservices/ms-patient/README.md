@@ -1,6 +1,6 @@
 ![Java](https://img.shields.io/badge/Java-21-orange)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.x-brightgreen)
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.1-brightgreen)
+[![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://mit-license.org/)
 
 ## Patient Microservice
 
@@ -25,10 +25,12 @@ The Patient Service API manages comprehensive patient records, handling personal
 
 ## 📚 API Endpoints
 
+Every request needs a JWT (`Authorization: Bearer <token>`). Patients read and update their own record, and administrators can do everything.
+
 ### List All Patients
-- **Endpoint:** `GET /api/v1/patients`
-- **Description:** Retrieves a list of all registered patients.
-- **Response:** `200 OK` with a JSON array of patient objects.
+- **Endpoint:** `GET /v1/patients`
+- **Description:** Retrieves the registered patients, newest first. Administrators only. Filters: `firstName`, `lastName`, `email`; paging: `pageNumber`, `pageSize`.
+- **Response:** `200 OK` with a page of patients.
 
 Response Example:
 ```json
@@ -80,7 +82,7 @@ Response Example:
 ```
 
 ### Retrieve Patient by ID
-- **Endpoint:** `GET /api/v1/patients/{id}`
+- **Endpoint:** `GET /v1/patients/{id}`
 - **Description:** Fetches details of a specific patient by their ID.
 - **Response:** `200 OK` with a JSON object of the patient.
 
@@ -97,8 +99,8 @@ Response Example:
 ```
 
 ### Create New Patient
-- **Endpoint:** `POST /api/v1/patients`
-- **Description:** Registers a new patient in the system.
+- **Endpoint:** `POST /v1/patients`
+- **Description:** Registers a new patient and creates the login account in ms-auth. Administrators only. The password needs at least 8 characters, with an upper case letter, a digit and one of `@$!%*?&`.
 - **Response:** `201 Created` with a JSON object of the created patient.
    
 Request Example:
@@ -108,7 +110,8 @@ Request Example:
   "lastName": "Erdman",
   "email": "abbie.erdman@gmail.com",
   "dateOfBirth": "1998-09-30",
-  "address": "2625 Main Street, Miami, 33177"
+  "address": "2625 Main Street, Miami, 33177",
+  "initialPassword": "Patient@1234!"
 }
 ```
 
@@ -125,7 +128,7 @@ Response Example:
 ```
 
 ### Update Patient Information
-- **Endpoint:** `PUT /api/v1/patients/{id}`
+- **Endpoint:** `PUT /v1/patients/{id}`
 - **Description:** Updates the information of an existing patient.
 - **Response:** `200 OK` without a body.
 
@@ -141,8 +144,8 @@ Request Example:
 ```
 
 ### Delete Patient
-- **Endpoint:** `DELETE /api/v1/patients/{id}`
-- **Description:** Deletes a patient record from the system.
+- **Endpoint:** `DELETE /v1/patients/{id}`
+- **Description:** Deletes the patient and disables the login account. Administrators only.
 - **Response:** `204 No Content` without a body.
 
 ---
@@ -152,30 +155,30 @@ Request Example:
 ### OpenAPI / Swagger
 Once service is running, you can access the interactive API documentation:
 
-http://localhost:9081/swagger-ui.html
+http://localhost:8081/swagger-ui/index.html
 
 ![Alt text](../../__assets/images/patient-openapi-documentation.png?raw=true "OpenAPI Documentation Example")
 
 ### Postman Collection
 
 A **Postman collection** is provided to test all APIs.
-- Location: `/documentation/postman/PMS.postman_collection.json`
+- Location: `../../__assets/postman-collection/PMS.postman_collection.json`
 
 ---
 
 ## 🔨 Build Project & Running Locally
 
-To build the entire project using Maven:
+To build the entire project, from the root of the repository:
 
 ```bash
-mvn clean install
+./mvnw clean install
 ```
 
 ### Running Locally
-To run a microservice locally using the command:
+From the root of the repository, with `JWT_SECRET` set and MariaDB on `localhost:3306`:
 
-```bashbash
-mvn spring-boot:run -Dspring-boot.run.profiles=local
+```bash
+./mvnw -pl microservices/ms-patient spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
 ### Running as a Container
@@ -185,24 +188,24 @@ Microservice includes a **Dockerfile** to build a lightweight, secure container 
 ```dockerfile
 FROM gcr.io/distroless/java21-debian13
 
-ADD target/patient-service.jar patient-service.jar
+ADD target/patient-service.jar app.jar
 
 EXPOSE 8081
 
-ENTRYPOINT ["java", "-Dspring.profiles.active=${SPRING_PROFILES_ACTIVE}", "-jar", "/patient-service.jar"]
+ENTRYPOINT ["java", "-jar", "/app.jar"]
 ```
 
-Execute the command below to run the container individually (requires database setup):
+Execute the command below to run the container individually (requires the database, Eureka and the Config Server to be running):
 
 ```bash
-docker run -e SPRING_PROFILES_ACTIVE=local -p 9081:9081 patient-service
+docker run -e SPRING_PROFILES_ACTIVE=docker -e JWT_SECRET=$JWT_SECRET -p 8081:8081 pms/patient-service
 ```
 ---
 
 ## 🛠️ Stack
 
 - Java 21
-- Spring Boot 4.0.4
+- Spring Boot 4.2.1
 - Spring Data JPA
 - Spring Cloud OpenFeign
 - OpenAPI 3.1.0
