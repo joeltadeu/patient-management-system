@@ -100,7 +100,7 @@ Response Example:
 
 ### Create New Patient
 - **Endpoint:** `POST /v1/patients`
-- **Description:** Registers a new patient and creates the login account in ms-auth. Administrators only. The password needs at least 8 characters, with an upper case letter, a digit and one of `@$!%*?&`.
+- **Description:** Registers a new patient and asks ms-auth for a login account with a message, so the login exists a moment later. Administrators only. The password needs at least 8 characters, with an upper case letter, a digit and one of `@$!%*?&`.
 - **Response:** `201 Created` with a JSON object of the created patient.
    
 Request Example:
@@ -147,6 +147,24 @@ Request Example:
 - **Endpoint:** `DELETE /v1/patients/{id}`
 - **Description:** Deletes the patient and disables the login account. Administrators only.
 - **Response:** `204 No Content` without a body.
+
+### Get the State of the Login
+- **Endpoint:** `GET /v1/patients/{id}/login`
+- **Description:** Says if the login account has the last change of the patient. `status` is `UP_TO_DATE`, `PENDING` or `FAILED`.
+- **Response:** `200 OK` with a JSON object.
+
+Response Example:
+```json
+{
+  "status": "FAILED",
+  "error": "Another login already uses the email 'someone@example.com'"
+}
+```
+
+### Try the Login Again
+- **Endpoint:** `POST /v1/patients/{id}/login/retry`
+- **Description:** Sends a failed change of the login account again. Administrators only.
+- **Response:** `202 Accepted` without a body, or `409 Conflict` when no change has failed.
 
 ---
 
@@ -195,10 +213,10 @@ EXPOSE 8081
 ENTRYPOINT ["java", "-jar", "/app.jar"]
 ```
 
-Execute the command below to run the container individually (requires the database, Eureka and the Config Server to be running):
+Execute the command below to run the container individually (requires the database, RabbitMQ, Eureka and the Config Server to be running):
 
 ```bash
-docker run -e SPRING_PROFILES_ACTIVE=docker -e JWT_SECRET=$JWT_SECRET -e DB_PASSWORD=$PATIENT_DB_PASSWORD --network patient-management-system_default -p 8081:8081 pms/patient-service
+docker run -e SPRING_PROFILES_ACTIVE=docker -e JWT_SECRET=$JWT_SECRET -e DB_PASSWORD=$PATIENT_DB_PASSWORD -e RABBITMQ_PASSWORD=$RABBITMQ_PASSWORD --network patient-management-system_default -p 8081:8081 pms/patient-service
 ```
 ---
 
@@ -207,7 +225,7 @@ docker run -e SPRING_PROFILES_ACTIVE=docker -e JWT_SECRET=$JWT_SECRET -e DB_PASS
 - Java 25
 - Spring Boot 4.2.1
 - Spring Data JPA
-- Spring Cloud OpenFeign
+- RabbitMQ (Spring AMQP)
 - OpenAPI 3.1.0
 - MariaDB
 

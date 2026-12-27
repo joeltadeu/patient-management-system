@@ -55,6 +55,8 @@ Imports go one way: `pages` use `components` and `hooks`, and those use `api`. A
 | Submit once, and show the error | [useAction](../../frontend/src/hooks/useAction.ts), [Form](../../frontend/src/components/Form.tsx) |
 | List with filters and pages | [useFilters](../../frontend/src/hooks/useFilters.ts), [PagedList](../../frontend/src/components/PagedList.tsx) |
 | Choose from what the server offers | [ChoiceField](../../frontend/src/components/ChoiceField.tsx) |
+| Find one among many, while typing | [DoctorSelect](../../frontend/src/components/DoctorSelect.tsx) |
+| Follow work that ends later | [LoginStatus](../../frontend/src/components/LoginStatus.tsx) |
 | Labelled input | [Field](../../frontend/src/components/Field.tsx) |
 
 - Filters and the page number live in the address, so that Back, reload and a shared link work.

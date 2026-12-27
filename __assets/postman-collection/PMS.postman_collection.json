@@ -513,7 +513,7 @@
           "response": []
         },
         {
-          "name": "get names",
+          "name": "find by name",
           "request": {
             "auth": {
               "type": "bearer",
@@ -528,7 +528,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{doctor-url}}/v1/doctors/names",
+              "raw": "{{doctor-url}}/v1/doctors/names?search=smith",
               "host": [
                 "{{doctor-url}}"
               ],
@@ -536,6 +536,12 @@
                 "v1",
                 "doctors",
                 "names"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "smith"
+                }
               ]
             }
           },
@@ -564,6 +570,67 @@
               "path": [
                 "v1",
                 "specialities"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "get login state",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{doctor-url}}/v1/doctors/{{doctorId}}/login",
+              "host": [
+                "{{doctor-url}}"
+              ],
+              "path": [
+                "v1",
+                "doctors",
+                "{{doctorId}}",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "retry login",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{doctor-url}}/v1/doctors/{{doctorId}}/login/retry",
+              "host": [
+                "{{doctor-url}}"
+              ],
+              "path": [
+                "v1",
+                "doctors",
+                "{{doctorId}}",
+                "login",
+                "retry"
               ]
             }
           },
@@ -944,6 +1011,67 @@
                 "v1",
                 "patients",
                 "{{patientId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "get login state",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{patient-url}}/v1/patients/{{patientId}}/login",
+              "host": [
+                "{{patient-url}}"
+              ],
+              "path": [
+                "v1",
+                "patients",
+                "{{patientId}}",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "retry login",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{patient-url}}/v1/patients/{{patientId}}/login/retry",
+              "host": [
+                "{{patient-url}}"
+              ],
+              "path": [
+                "v1",
+                "patients",
+                "{{patientId}}",
+                "login",
+                "retry"
               ]
             }
           },

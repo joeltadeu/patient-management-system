@@ -1,6 +1,6 @@
 # Blueprint: Java microservices
 
-The rules for a new Java project. This repository is the example: each rule names the file to copy. Where this repository does not follow a rule yet, it is listed under [Where this repository differs](#where-this-repository-differs).
+The rules for a new Java project. This repository is the example: each rule names the file to copy. When a rule is broken on purpose, it is listed under [Where this repository differs](#where-this-repository-differs).
 
 The front end has its [own blueprint](frontend.md), because a project may need only one of the two. The steps for one feature are in [CLAUDE.md](../../CLAUDE.md), which should be copied to the root of every new project.
 
@@ -14,11 +14,12 @@ The front end has its [own blueprint](frontend.md), because a project may need o
 | Database | MariaDB or MySQL. One schema per service |
 | Migrations | Flyway |
 | Data access | Spring Data JPA |
-| Calls between services | OpenFeign with Resilience4j |
+| Questions between services | OpenFeign with Resilience4j |
+| Changes in another service | RabbitMQ with an outbox table |
 | Discovery, gateway, configuration | Eureka, Spring Cloud Gateway, Spring Cloud Config |
 | Security | Spring Security, JWT |
 | API documentation | OpenAPI, with springdoc |
-| Logs, traces, metrics | Loki, Zipkin, Prometheus, all shown in Grafana |
+| Logs, traces, metrics | Loki, Zipkin, Prometheus, all shown in Grafana, which sends the alerts |
 | Tests | JUnit, Mockito, AssertJ, JaCoCo, Karate, Gatling |
 | Packaging | Docker and Docker Compose |
 
@@ -48,10 +49,11 @@ Inside a service, one package per layer. Example: [ms-doctor](../../microservice
 | `service` | Business rules, transactions | repository, client |
 | `repository` | Queries | database |
 | `client` | Calls to other services | other services |
+| `messaging` | Takes messages from the queue | service |
 | `model` | JPA entities | |
 | `config` | Beans and security | |
 
-- A service never reads the schema of another service. It asks over HTTP.
+- A service never reads the schema of another service. It asks over HTTP, and changes something there with a message.
 - `libs` holds only what two or more services use. No business rules there.
 
 ## 3. Code
@@ -122,6 +124,15 @@ Check against the [OWASP Top 10](https://owasp.org/www-project-top-ten/).
 - Retry only what is safe to repeat.
 - A read may answer with less data. A write must fail with 503 and save nothing.
 
+**Messages.** To save something here and change something in another service, use a queue and an outbox, not an HTTP call. Then both happen, also when the other service is down. Example: [lib-logins-pms](../../libs/lib-logins-pms/src/main/java/com/pms/login) sends, [ms-auth](../../microservices/ms-auth/src/main/java/com/pms/auth/messaging) receives.
+
+- Save the message in a table, in the transaction of the change. A job sends it and waits until RabbitMQ confirms it.
+- A message can arrive twice or late. The receiver keeps the number of the last one, and ignores it and all older ones.
+- An unexpected error is tried again 3 times with a growing pause. Then the message goes to a dead-letter queue, and an alert is sent.
+- A value that is wrong stays wrong: answer with the reason, without trying again.
+- The user sees that the change is on its way, that it failed and why, and can try again.
+- No password in a message, only its hash. A message cannot give more rights than its sender may give.
+
 **Docker Compose.** One command starts everything. Fixed image versions, health checks, and `depends_on` that waits for them. The project, the containers and the ports have names and numbers of their own, so that two projects run side by side. Data is in a named volume.
 
 ## 7. Database
@@ -132,6 +143,7 @@ Check against the [OWASP Top 10](https://owasp.org/www-project-top-ten/).
 - `utf8mb4` for every table, so that every name can be stored.
 - Primary key, foreign keys inside the schema, unique constraints, and an index for each column used to filter.
 - Rules that two users can break at the same time, such as double bookings, need a constraint or a lock. A check in Java is not enough. Example: [AppointmentScheduler](../../microservices/ms-appointment/src/main/java/com/pms/appointment/service/AppointmentScheduler.java).
+- `READ_COMMITTED` as the isolation level. The default of MariaDB also locks the rows next to the changed ones, and then two requests that have nothing to do with each other can fail.
 - Watch for N+1 queries when a list loads related records.
 
 ## 8. Observability
@@ -142,7 +154,7 @@ Check against the [OWASP Top 10](https://owasp.org/www-project-top-ten/).
 | Traces | Zipkin | One trace through the gateway and all services. 100% locally, less in production |
 | Metrics | Prometheus | `/actuator/prometheus` on every service, with percentiles for HTTP |
 | Dashboards | Grafana | Stored as files and loaded at start-up |
-| Alerts | Prometheus | A service is down, too many 5xx, slow answers, circuit open. Example: [alerts.yml](../../observability/prometheus/alerts.yml) |
+| Alerts | Grafana | Stored as files. A service is down, too many 5xx, slow answers, circuit open, a message in a dead-letter queue. They reach a person, and a test mailbox on a developer machine. Example: [rules.yml](../../observability/grafana/provisioning/alerting/rules.yml) |
 | Health | Actuator | Liveness and readiness |
 
 Dashboards every project needs. Copy them from [observability/grafana](../../observability/grafana/provisioning/dashboards):
@@ -187,6 +199,4 @@ Dashboards every project needs. Copy them from [observability/grafana](../../obs
 
 ## Where this repository differs
 
-| Rule | Here today |
-|---|---|
-| No HTTP call while a transaction is open | Creating, changing or deleting a doctor or patient calls the authentication service inside the transaction, so that both are saved or neither. A slow answer holds a database connection |
+Nothing is known today. When a rule is broken on purpose, write it here with the reason.

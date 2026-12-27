@@ -26,8 +26,9 @@ Key technical features:
 - **Database**: Each service has its own [MariaDB](https://mariadb.com/docs/) schema and its own user. [Flyway](https://documentation.red-gate.com/flyway) creates the tables.
 - **API gateway, discovery and configuration**: [Spring Cloud Gateway](https://spring.io/projects/spring-cloud-gateway), [Netflix Eureka](https://spring.io/projects/spring-cloud-netflix) and [Spring Cloud Config](https://spring.io/projects/spring-cloud-config).
 - **Calls between services**: [OpenFeign](https://spring.io/projects/spring-cloud-openfeign), with retry and circuit breaker from [Resilience4j](https://resilience4j.readme.io/).
+- **Messages**: [RabbitMQ](https://www.rabbitmq.com/docs) carries every change of a login from the doctor and patient services to the authentication service, with an outbox table, retries and a dead-letter queue.
 - **Security**: JWT, checked by the gateway and again by each service. A session is renewed without a new login, and too many wrong passwords have to wait.
-- **Observability**: Logs in [Loki](https://grafana.com/docs/loki/latest/), traces in [Zipkin](https://zipkin.io/), metrics and alerts in [Prometheus](https://prometheus.io/), all shown in [Grafana](https://grafana.com/docs/grafana/latest/).
+- **Observability**: Logs in [Loki](https://grafana.com/docs/loki/latest/), traces in [Zipkin](https://zipkin.io/), metrics in [Prometheus](https://prometheus.io/), all shown in [Grafana](https://grafana.com/docs/grafana/latest/), which also sends the alerts by email.
 
 ### Folders
 
@@ -37,7 +38,7 @@ Key technical features:
 | [docs/blueprints](docs/blueprints) | The rules for new [Java](docs/blueprints/java.md) and [front-end](docs/blueprints/frontend.md) projects |
 | [frontend](frontend) | React application and its browser tests |
 | [infra](infra) | API gateway, discovery, config server |
-| [libs](libs) | Code shared by the services: security, errors, DTOs |
+| [libs](libs) | Code shared by the services: security, errors, DTOs, the messages about logins |
 | [microservices](microservices) | The four services |
 | [observability](observability) | Prometheus and Grafana configuration |
 | [tests](tests) | End-to-end tests (Karate) and load tests (Gatling) |
@@ -50,12 +51,12 @@ Key technical features:
 
 You need [Docker](https://docs.docker.com/get-docker/) and JDK 25 or newer (check with `java -version`). Maven comes with the project.
 
-**1. Create the `.env` file**, with a secret that signs the login tokens, the passwords of the database users, and the address of the configuration repository. This replaces a `.env` you already have.
+**1. Create the `.env` file**, with a secret that signs the login tokens, the passwords of RabbitMQ and the database users, and the address of the configuration repository. This replaces a `.env` you already have.
 
 PowerShell:
 
 ```powershell
-$names = 'JWT_SECRET', 'DB_ROOT_PASSWORD', 'AUTH_DB_PASSWORD', 'PATIENT_DB_PASSWORD', 'DOCTOR_DB_PASSWORD', 'APPOINTMENT_DB_PASSWORD'
+$names = 'JWT_SECRET', 'DB_ROOT_PASSWORD', 'AUTH_DB_PASSWORD', 'PATIENT_DB_PASSWORD', 'DOCTOR_DB_PASSWORD', 'APPOINTMENT_DB_PASSWORD', 'RABBITMQ_PASSWORD'
 $names | % { "$_=" + [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N') } | Out-File -Encoding ascii .env
 "CONFIG_GIT_URI=https://github.com/joeltadeu/pms-config-repo.git" | Out-File -Encoding ascii -Append .env
 ```
@@ -63,13 +64,13 @@ $names | % { "$_=" + [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToStrin
 Bash:
 
 ```bash
-for name in JWT_SECRET DB_ROOT_PASSWORD AUTH_DB_PASSWORD PATIENT_DB_PASSWORD DOCTOR_DB_PASSWORD APPOINTMENT_DB_PASSWORD; do
+for name in JWT_SECRET DB_ROOT_PASSWORD AUTH_DB_PASSWORD PATIENT_DB_PASSWORD DOCTOR_DB_PASSWORD APPOINTMENT_DB_PASSWORD RABBITMQ_PASSWORD; do
   echo "$name=$(openssl rand -hex 32)"
 done > .env
 echo "CONFIG_GIT_URI=https://github.com/joeltadeu/pms-config-repo.git" >> .env
 ```
 
-The database takes the passwords when it starts for the first time. To use other ones later, start again with an empty database: `docker compose down -v`.
+The database and RabbitMQ take the passwords when they start for the first time. To use other ones later, start again without data: `docker compose down -v`.
 
 **2. Build the jars.** This also runs the unit tests.
 
@@ -102,8 +103,10 @@ docker compose up -d --build
 | Grafana | http://localhost:3300 | admin / admin |
 | Prometheus | http://localhost:9190 | |
 | Zipkin | http://localhost:9511 | |
+| RabbitMQ | http://localhost:15872 | pms / `RABBITMQ_PASSWORD` in `.env` |
+| Mailpit, the test mailbox for alerts | http://localhost:8125 | |
 
-Eureka, Grafana, Prometheus and Zipkin answer only on this machine. The services, the config server, Loki and the database have no address outside Docker. Every container is called `pms-…`, and the ports are not the usual ones, so that this can run next to other projects.
+Eureka, Grafana, Prometheus, Zipkin, RabbitMQ and Mailpit answer only on this machine. The services, the config server, Loki and the database have no address outside Docker. Every container is called `pms-…`, and the ports are not the usual ones, so that this can run next to other projects.
 
 These logins are for a local machine only. Do not put this setup on a server as it is.
 
@@ -130,6 +133,23 @@ Every diagram on this page can be edited with [draw.io](https://app.diagrams.net
 ### Booking and cancelling an appointment
 
 ![Appointment flow](__assets/images/appointment-flow.png)
+
+### Creating, changing and deleting a login
+
+![Login flow](__assets/images/login-flow.png)
+
+A doctor or a patient is saved in one service, and the login in another. The first service does not wait for the second: it notes the change in the table `login_outbox`, and a message brings it to the authentication service. So people can be added while the authentication service or RabbitMQ is down, and the login follows when they are back.
+
+The page of a doctor or patient shows the state: *is being updated*, *is up to date*, or why it failed, with a button to try again:
+
+![A login that failed](__assets/images/screenshots/frontend-login-failed.png)
+
+The code is in [lib-logins-pms](libs/lib-logins-pms/src/main/java/com/pms/login) and in [LoginCommandListener.java](microservices/ms-auth/src/main/java/com/pms/auth/messaging/LoginCommandListener.java). To see it, stop the service, add a doctor, and start it again:
+
+```bash
+docker compose stop auth
+docker compose start auth
+```
 
 ### Login and permissions
 
@@ -159,6 +179,7 @@ docker compose start doctor
 - Language: Java 25, TypeScript
 - Framework: Spring Boot 4.2, Spring Cloud 2026.0, React 19, Vite
 - Data: MariaDB 12.3, Spring Data JPA, Flyway
+- Messages: RabbitMQ, Spring AMQP
 - Resilience: Resilience4j
 - Security: Spring Security, JWT (JSON Web Tokens)
 - API Documentation: OpenAPI (Swagger)
@@ -182,13 +203,13 @@ The entrance to the system, on port 9194. It finds the services in Eureka. The r
 | `/v1/users`, `/v1/users/domain/{domainId}` | auth-service | checked |
 | `/v1/doctors/*/appointments` | appointment-service | checked |
 | `/v1/doctors/**`, `/v1/specialities` | doctor-service | checked |
-| `/v1/patients`, `/v1/patients/{id}` | patient-service | checked |
+| `/v1/patients`, `/v1/patients/{id}`, `/v1/patients/{id}/login/**` | patient-service | checked |
 | `/v1/patients/*/appointments/**`, `/v1/appointments/**` | appointment-service | checked |
 | `/swagger-ui.html`, `/{auth,doctor,patient,appointment}/api-docs` | the gateway, that service | |
 | `/config/**` | config-server | administrator |
 | `/{auth,doctor,patient,appointment}/actuator/**` | that service | administrator |
 
-A path that is not in this table answers `404`. The services use two such paths among themselves: the name of a patient, and the change of a login email.
+A path that is not in this table answers `404`. The services use one such path among themselves: the name of a patient.
 
 ### 🔍 Discovery (`infra-discovery-service`)
 
@@ -243,20 +264,22 @@ All paths go through the gateway, `http://localhost:9194`. Send the token as `Au
 | POST | `/v1/auth/login` | Log in, and get an access token and a refresh token | everyone |
 | POST | `/v1/auth/refresh` | Get new tokens for a refresh token. Each works once | everyone |
 | POST | `/v1/auth/logout` | End the session of a refresh token | everyone |
-| POST | `/v1/users` | Create a login for a doctor or patient | administrators |
-| DELETE | `/v1/users/domain/{domainId}?role=` | Disable a login | administrators |
+| POST | `/v1/users` | Create a login by hand. A new doctor or patient gets one by itself | administrators |
+| DELETE | `/v1/users/domain/{domainId}?role=` | Disable a login, and free its email | administrators |
 
 ### 🩺 Doctor Service
 
 | Method | Path | Description | Who |
 |:---:|---|---|---|
 | GET | `/v1/doctors` | List doctors | administrators |
-| GET | `/v1/doctors/names` | List names and specialities, sorted by name | patients |
+| GET | `/v1/doctors/names` | Find doctors by name or speciality, with `search` | patients |
 | GET | `/v1/specialities` | List specialities | everyone with a token |
 | GET | `/v1/doctors/{id}` | Show a doctor | that doctor, patients |
-| POST | `/v1/doctors` | Create a doctor and the login | administrators |
+| POST | `/v1/doctors` | Create a doctor. The login follows | administrators |
 | PUT | `/v1/doctors/{id}` | Change a doctor, and the email of the login | that doctor |
-| DELETE | `/v1/doctors/{id}` | Delete a doctor | administrators |
+| DELETE | `/v1/doctors/{id}` | Delete a doctor, and disable the login | administrators |
+| GET | `/v1/doctors/{id}/login` | Show if the login has the last change: `UP_TO_DATE`, `PENDING`, or `FAILED` with the reason | that doctor |
+| POST | `/v1/doctors/{id}/login/retry` | Try a failed change again | administrators |
 
 ### 🧑 Patient Service
 
@@ -264,9 +287,11 @@ All paths go through the gateway, `http://localhost:9194`. Send the token as `Au
 |:---:|---|---|---|
 | GET | `/v1/patients` | List patients | administrators |
 | GET | `/v1/patients/{id}` | Show a patient | that patient |
-| POST | `/v1/patients` | Create a patient and the login | administrators |
+| POST | `/v1/patients` | Create a patient. The login follows | administrators |
 | PUT | `/v1/patients/{id}` | Change a patient, and the email of the login | that patient |
-| DELETE | `/v1/patients/{id}` | Delete a patient | administrators |
+| DELETE | `/v1/patients/{id}` | Delete a patient, and disable the login | administrators |
+| GET | `/v1/patients/{id}/login` | Show if the login has the last change: `UP_TO_DATE`, `PENDING`, or `FAILED` with the reason | that patient |
+| POST | `/v1/patients/{id}/login/retry` | Try a failed change again | administrators |
 
 ### 📅 Appointment Service
 
@@ -300,7 +325,7 @@ curl http://localhost:9194/v1/patients/1/appointments -H "Authorization: Bearer 
 | 401 | No token, a token that has expired (after 15 minutes), or a wrong password |
 | 403 | The account may not do this |
 | 404 | The record does not exist |
-| 409 | The appointment is not in the `SCHEDULED` state, or the doctor or patient is busy at that time |
+| 409 | The appointment is not in the `SCHEDULED` state, the doctor or patient is busy at that time, or no change of the login has failed |
 | 429 | Five wrong passwords for one email. Wait 15 minutes |
 | 503 | A service that is needed is not running |
 
@@ -395,24 +420,35 @@ Every request is traced. For heavy traffic, lower `management.tracing.sampling.p
 
 ### Prometheus
 
-Reads the metrics of every service, the gateway and Eureka every 5 seconds.
+Reads the metrics of every service, the gateway and Eureka every 5 seconds, and how many messages wait in RabbitMQ.
 
 ![Prometheus](__assets/images/screenshots/prometheus.png)
-
-It also checks the rules in [alerts.yml](observability/prometheus/alerts.yml). http://localhost:9190/alerts shows which are active. They are not sent anywhere; that needs [Alertmanager](https://prometheus.io/docs/alerting/latest/alertmanager/).
-
-| Alert | When |
-|---|---|
-| `ServiceDown` | A service does not answer for 1 minute |
-| `ServerErrors` | More than 5% of the answers are server errors |
-| `SlowAnswers` | 5% of the answers take more than a second, for 5 minutes |
-| `CircuitOpen` | Calls to the doctor or patient service are stopped |
 
 ### Grafana
 
 Three dashboards are loaded at the start: **Microservices Observability**, **Logs, Traces & Metrics** and **HikariCP Connection Pools**.
 
 ![Grafana](__assets/images/screenshots/grafana.png)
+
+### Alerts
+
+Grafana checks the rules in [rules.yml](observability/grafana/provisioning/alerting/rules.yml) every 30 seconds, and sends an email when one is broken and when it is good again. http://localhost:3300/alerting/list shows them all.
+
+| Alert | When |
+|---|---|
+| `ServiceDown` | A service does not answer for 1 minute |
+| `ServerErrors` | More than 5% of the answers are server errors, for 1 minute |
+| `SlowAnswers` | 5% of the answers take more than a second, for 5 minutes |
+| `CircuitOpen` | Calls to the doctor or patient service are stopped |
+| `LoginMessagesFailed` | A message is in the dead-letter queue |
+
+![Alerts](__assets/images/screenshots/grafana-alerts.png)
+
+At first, the emails go to [Mailpit](https://mailpit.axllent.org/), a mailbox for tests at http://localhost:8125. It sends nothing to anyone. To get them in a real mailbox, set `ALERT_EMAIL`, `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` and `SMTP_FROM` in `.env`, as [.env.example](.env.example) shows, and run `docker compose up -d grafana`.
+
+![An alert in Mailpit](__assets/images/screenshots/mailpit.png)
+
+When a message is in the dead-letter queue, the log of `auth` says why. Solve that, and press **Try again** on the page of the person. A message leaves the queue after 7 days, or when you delete it in RabbitMQ.
 
 ---
 
@@ -428,7 +464,7 @@ They run without Docker, with an in-memory H2 database and the real security rul
 
 ### 🔗 End-to-end tests
 
-25 [Karate](https://github.com/karatelabs/karate) scenarios call the running system through the gateway:
+26 [Karate](https://github.com/karatelabs/karate) scenarios call the running system through the gateway:
 
 ```bash
 ./mvnw -pl tests/e2e-tests test -De2e
@@ -466,7 +502,7 @@ The browser tests use the application as an administrator, a patient and a docto
 
 ## 🔨 Running One Service Outside Docker
 
-The `local` profile expects MariaDB on port 3306, with the tables already made by the [Flyway module](databases/microservices) of the schema. It does not use Eureka: it calls the other services on `localhost`. Every service must use the same `JWT_SECRET`.
+The `local` profile expects MariaDB on port 3306, with the tables already made by the [Flyway module](databases/microservices) of the schema. The doctor, patient and authentication services also expect RabbitMQ on port 5672, with its first user `guest`. The profile does not use Eureka: it calls the other services on `localhost`. Every service must use the same `JWT_SECRET`.
 
 ```bash
 export JWT_SECRET=$(grep '^JWT_SECRET=' .env | cut -d= -f2)
@@ -477,10 +513,8 @@ export JWT_SECRET=$(grep '^JWT_SECRET=' .env | cut -d= -f2)
 
 ## ⚠️ Known Limits
 
-- The email of a deleted doctor or patient stays reserved, so nobody can use it for a new login.
-- The list to choose a doctor from shows the first 100 names.
-- Alerts are shown in Prometheus only. Nobody gets a message.
-- Where the project does not follow its own rules yet is listed in the [Java blueprint](docs/blueprints/java.md#where-this-repository-differs).
+- The login changes a moment after the person, usually within two seconds. Someone who was just deleted can still log in until then, and a token they already have works for up to 15 minutes.
+- Each part runs once, also the database and RabbitMQ. This setup is for one machine.
 
 ---
 
