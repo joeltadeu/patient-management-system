@@ -31,6 +31,7 @@ Check for new versions before starting a project, and then at least once a quart
 
 ```
 databases/       one Flyway module per schema
+config-repo/     settings of the services, served by the config server
 infra/           gateway, discovery, config server
 libs/            code shared by the services: errors, security, DTOs
 microservices/   one module per service
@@ -116,7 +117,7 @@ Check against the [OWASP Top 10](https://owasp.org/www-project-top-ten/).
 
 **Eureka.** Services find each other by name. No fixed host names in the code.
 
-**Config server.** Holds settings that change per environment or while running. Secrets do not go there.
+**Config server.** Holds settings that change per environment or while running. They are files in `config-repo`, in the same repository. Secrets do not go there.
 
 **Resilience.** Every call to another service has a timeout, a retry, a circuit breaker and a fallback. Example: [ResilienceClient](../../microservices/ms-appointment/src/main/java/com/pms/appointment/client/ResilienceClient.java).
 

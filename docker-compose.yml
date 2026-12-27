@@ -128,8 +128,9 @@ services:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: docker
-      CONFIG_GIT_URI: ${CONFIG_GIT_URI}
-      CONFIG_GIT_BRANCH: ${CONFIG_GIT_BRANCH:-main}
+      CONFIG_FOLDER: file:/config-repo
+    volumes:
+      - ./config-repo:/config-repo:ro
     healthcheck:
       <<: *healthcheck
       test: ["CMD", "wget", "-qO-", "http://localhost:8888/actuator/health"]

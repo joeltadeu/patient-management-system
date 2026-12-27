@@ -37,6 +37,7 @@ Key technical features:
 | [databases](databases) | The script that creates the schemas and their users, and Flyway migrations, one module per schema |
 | [docs/blueprints](docs/blueprints) | The rules for new [Java](docs/blueprints/java.md) and [front-end](docs/blueprints/frontend.md) projects |
 | [frontend](frontend) | React application and its browser tests |
+| [config-repo](config-repo) | Settings of the services, served by the config server |
 | [infra](infra) | API gateway, discovery, config server |
 | [libs](libs) | Code shared by the services: security, errors, DTOs, the messages about logins |
 | [microservices](microservices) | The four services |
@@ -51,14 +52,13 @@ Key technical features:
 
 You need [Docker](https://docs.docker.com/get-docker/) and JDK 25 or newer (check with `java -version`). Maven comes with the project.
 
-**1. Create the `.env` file**, with a secret that signs the login tokens, the passwords of RabbitMQ and the database users, and the address of the configuration repository. This replaces a `.env` you already have.
+**1. Create the `.env` file**, with a secret that signs the login tokens and the passwords of RabbitMQ and the database users. This replaces a `.env` you already have.
 
 PowerShell:
 
 ```powershell
 $names = 'JWT_SECRET', 'DB_ROOT_PASSWORD', 'AUTH_DB_PASSWORD', 'PATIENT_DB_PASSWORD', 'DOCTOR_DB_PASSWORD', 'APPOINTMENT_DB_PASSWORD', 'RABBITMQ_PASSWORD'
 $names | % { "$_=" + [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N') } | Out-File -Encoding ascii .env
-"CONFIG_GIT_URI=https://github.com/joeltadeu/pms-config-repo.git" | Out-File -Encoding ascii -Append .env
 ```
 
 Bash:
@@ -67,7 +67,6 @@ Bash:
 for name in JWT_SECRET DB_ROOT_PASSWORD AUTH_DB_PASSWORD PATIENT_DB_PASSWORD DOCTOR_DB_PASSWORD APPOINTMENT_DB_PASSWORD RABBITMQ_PASSWORD; do
   echo "$name=$(openssl rand -hex 32)"
 done > .env
-echo "CONFIG_GIT_URI=https://github.com/joeltadeu/pms-config-repo.git" >> .env
 ```
 
 The database and RabbitMQ take the passwords when they start for the first time. To use other ones later, start again without data: `docker compose down -v`.
@@ -219,9 +218,9 @@ Eureka, on port 8861. Every service registers itself here.
 
 ### ⚙️ Config Server (`infra-config-server`)
 
-Serves the files of the Git repository in `CONFIG_GIT_URI`. A service that cannot reach it starts with the values in its own `application.yml`.
+Serves the files in [config-repo](config-repo). `<service>.yml` applies to one service, and an `application.yml` would apply to all. A service that cannot reach it starts with the values in its own `application.yml`.
 
-**Example: the length of an appointment.** It is `pms.appointment.duration-minutes`, in `appointment-service/application.yml` of that repository. To change it without a restart, push the new value, and then, as an administrator:
+**Example: the length of an appointment.** It is `pms.appointment.duration-minutes`, in [appointment-service.yml](config-repo/appointment-service.yml). To change it without a restart, save the new value, and then, as an administrator:
 
 ```bash
 curl -X POST http://localhost:9194/appointment/actuator/refresh -H "Authorization: Bearer $TOKEN"

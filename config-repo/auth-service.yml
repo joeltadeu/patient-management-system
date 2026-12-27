@@ -1,0 +1,4 @@
+pms:
+  jwt:
+    access-token-expiry-minutes: 15
+    refresh-token-expiry-days: 7

@@ -1,0 +1,4 @@
+pms:
+  appointment:
+    # How long every appointment takes. To apply a change without a restart, call /actuator/refresh
+    duration-minutes: 45

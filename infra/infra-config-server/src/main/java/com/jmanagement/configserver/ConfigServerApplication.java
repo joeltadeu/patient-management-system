@@ -8,8 +8,8 @@ import org.springframework.cloud.config.server.EnableConfigServer;
  * Centralised Spring Cloud Config Server.
  *
  * <p>All microservices in the PMS platform fetch their configuration from this server at startup
- * (and optionally at runtime via {@code /actuator/refresh}). Configuration files are stored in a
- * dedicated Git repository, giving a single auditable source of truth for every environment.
+ * (and optionally at runtime via {@code /actuator/refresh}). The files are in the folder {@code
+ * config-repo} of this repository, so the configuration is in one place and needs nothing else.
  *
  * <p>The server registers itself with Eureka so that client services can discover it by name
  * ({@code config-server}) rather than relying on a hardcoded host and port.

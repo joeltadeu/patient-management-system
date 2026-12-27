@@ -1,35 +1,13 @@
 spring:
   application:
     name: config-server
-
+  profiles:
+    include: native # serves the files of a folder: config-repo in this repository
   cloud:
     config:
       server:
-        git:
-          # ── Replace with your actual Git repository URL ──────────────────────
-          # Examples:
-          #   GitHub (HTTPS):  https://github.com/your-org/pms-config-repo.git
-          #   GitHub (SSH):    git@github.com:your-org/pms-config-repo.git
-          #   Local (dev):     file://${user.home}/pms-config-repo
-          uri: ${CONFIG_GIT_URI:file://${user.home}/pms-config-repo}
-
-          # Branch to read configuration from (default: main)
-          default-label: ${CONFIG_GIT_BRANCH:main}
-
-          # Root search path inside the repository
-          # The server will look in: {search-paths}/{application}/{application}-{profile}.yml
-          search-paths: '{application}'
-
-          # Clone the repo on startup to validate the URI is reachable
-          clone-on-start: true
-
-          # ── Authentication (uncomment if using a private repository) ────────
-          # username: ${CONFIG_GIT_USERNAME}
-          # password: ${CONFIG_GIT_PASSWORD}
-          #
-          # ── SSH key (alternative for private repos) ─────────────────────────
-          # private-key: ${CONFIG_GIT_PRIVATE_KEY}
-          # strict-host-key-checking: false
+        native:
+          search-locations: ${CONFIG_FOLDER:file:./config-repo}
 
 server:
   port: 8888
