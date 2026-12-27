@@ -130,6 +130,7 @@ public class AppointmentService {
 
     appointment.setDoctorId(doctor.getId());
     appointment.setPatientId(patient.getId());
+    appointment.setType(request.getType());
     appointment.setTitle(request.getTitle());
     appointment.setDescription(request.getDescription());
     appointment.setStartTime(request.getStartTime());

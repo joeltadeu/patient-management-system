@@ -20,6 +20,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
@@ -314,7 +315,7 @@ public class DoctorController implements PmsController {
             })
       })
   @GetMapping
-  public Page<DoctorResponse> listAll(DoctorFilter filter) {
+  public Page<DoctorResponse> listAll(@Valid DoctorFilter filter) {
     log.info("Request for list all doctors");
     Page<Doctor> doctors = service.findAll(filter);
     log.info("Found [{}] results", doctors.getTotalElements());

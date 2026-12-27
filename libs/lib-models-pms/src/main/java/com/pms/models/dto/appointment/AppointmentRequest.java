@@ -1,7 +1,9 @@
 package com.pms.models.dto.appointment;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -29,10 +31,21 @@ public class AppointmentRequest {
   @NotNull(message = "Appointment start time cannot be null")
   private LocalDateTime startTime;
 
-  @Schema(description = "Type", name = "type", example = "Appointment Type")
+  @Schema(
+      description = "Type",
+      name = "type",
+      requiredMode = Schema.RequiredMode.REQUIRED,
+      example = "CONSULTATION")
+  @NotNull(message = "Appointment type cannot be null")
   private AppointmentType type;
 
-  @Schema(description = "Title", name = "title", example = "Knee Pain Consultation")
+  @Schema(
+      description = "Title",
+      name = "title",
+      requiredMode = Schema.RequiredMode.REQUIRED,
+      example = "Knee Pain Consultation")
+  @NotBlank(message = "Appointment title cannot be blank")
+  @Size(max = 100, message = "Appointment title cannot exceed 100 characters")
   private String title;
 
   @Schema(

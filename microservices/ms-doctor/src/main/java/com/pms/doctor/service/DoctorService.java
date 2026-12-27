@@ -2,6 +2,7 @@ package com.pms.doctor.service;
 
 import com.pms.doctor.client.AuthClient;
 import com.pms.doctor.model.Doctor;
+import com.pms.doctor.model.Speciality;
 import com.pms.doctor.repository.DoctorRepository;
 import com.pms.doctor.repository.SpecialityRepository;
 import com.pms.exception.BadRequestException;
@@ -52,14 +53,7 @@ public class DoctorService {
               .formatted(doctor.getEmail()));
     }
 
-    var foundSpeciality =
-        specialityRepository
-            .findById(doctor.getSpeciality().getId())
-            .orElseThrow(
-                () ->
-                    new BadRequestException(
-                        "Speciality not found with id: " + doctor.getSpeciality().getId()));
-    doctor.setSpeciality(foundSpeciality);
+    doctor.setSpeciality(findSpeciality(doctor.getSpeciality().getId()));
     doctor.setCreatedAt(LocalDateTime.now());
     doctorRepository.save(doctor);
 
@@ -90,9 +84,15 @@ public class DoctorService {
     savedDoctor.setLastName(doctor.getLastName());
     savedDoctor.setPhone(doctor.getPhone());
     savedDoctor.setDepartment(doctor.getDepartment());
-    savedDoctor.setSpeciality(doctor.getSpeciality());
+    savedDoctor.setSpeciality(findSpeciality(doctor.getSpeciality().getId()));
     savedDoctor.setTitle(doctor.getTitle());
     doctorRepository.save(savedDoctor);
+  }
+
+  private Speciality findSpeciality(Long id) {
+    return specialityRepository
+        .findById(id)
+        .orElseThrow(() -> new BadRequestException("Speciality not found with id: " + id));
   }
 
   /** Deletes the doctor domain record and soft-disables their auth account. */

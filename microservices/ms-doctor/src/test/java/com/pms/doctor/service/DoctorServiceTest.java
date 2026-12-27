@@ -101,10 +101,20 @@ class DoctorServiceTest {
     changes.setLastName("Changed");
     changes.setEmail("changed@pms.ie");
 
+    when(specialityRepository.findById(2L)).thenReturn(Optional.of(changes.getSpeciality()));
+
     service.update(1L, changes);
 
     verify(repository).save(saved);
     assertThat(saved).isEqualTo(changes);
+  }
+
+  @Test
+  void updateRejectsAnUnknownSpeciality() {
+    when(repository.findById(1L)).thenReturn(Optional.of(doctor()));
+
+    assertThatThrownBy(() -> service.update(1L, doctor())).isInstanceOf(BadRequestException.class);
+    verify(repository, never()).save(any());
   }
 
   @Test

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.pms.models.dto.appointment.AppointmentRequest;
 import com.pms.models.dto.appointment.AppointmentStatus;
 import com.pms.models.dto.appointment.AppointmentType;
+import com.pms.models.dto.appointment.CancelAppointmentRequest;
 import com.pms.models.dto.appointment.DoctorAppointment;
 import com.pms.models.dto.appointment.PatientAppointment;
 import com.pms.models.dto.auth.CreateUserRequest;
@@ -34,8 +35,11 @@ class RequestValidationTest {
     assertThat(invalidFields(patient(GOOD_PASSWORD), OnCreate.class)).isEmpty();
     assertThat(invalidFields(doctor(GOOD_PASSWORD), OnCreate.class)).isEmpty();
     assertThat(
-            invalidFields(new AppointmentRequest(1L, LocalDateTime.now(), null, null, null)))
+            invalidFields(
+                new AppointmentRequest(
+                    1L, LocalDateTime.now(), AppointmentType.CONSULTATION, "Check-up", null)))
         .isEmpty();
+    assertThat(invalidFields(new PmsFilter())).isEmpty();
   }
 
   @ParameterizedTest
@@ -56,12 +60,36 @@ class RequestValidationTest {
   void mandatoryFieldsAreReported() {
     assertThat(invalidFields(new PatientRequest(), OnCreate.class))
         .containsExactlyInAnyOrder(
-            "firstName", "lastName", "email", "dateOfBirth", "initialPassword");
+            "firstName", "lastName", "email", "address", "dateOfBirth", "initialPassword");
     assertThat(invalidFields(new DoctorRequest(), OnUpdate.class))
         .containsExactlyInAnyOrder(
-            "firstName", "lastName", "title", "specialityId", "email", "department");
+            "firstName", "lastName", "title", "specialityId", "email", "phone", "department");
     assertThat(invalidFields(new AppointmentRequest()))
-        .containsExactlyInAnyOrder("doctorId", "startTime");
+        .containsExactlyInAnyOrder("doctorId", "startTime", "type", "title");
+  }
+
+  /** Longer values do not fit their column and would end in a 500. */
+  @Test
+  void valuesLongerThanTheirColumnAreReported() {
+    var tooLong = "x".repeat(101);
+    var cancel = new CancelAppointmentRequest();
+    cancel.setReason(tooLong);
+
+    assertThat(invalidFields(cancel)).containsExactly("reason");
+    assertThat(
+            invalidFields(
+                new AppointmentRequest(
+                    1L, LocalDateTime.now(), AppointmentType.CONSULTATION, tooLong, null)))
+        .containsExactly("title");
+  }
+
+  @Test
+  void impossiblePagesAreReported() {
+    var filter = new PmsFilter();
+    filter.setPageNumber(-1);
+    filter.setPageSize(0);
+
+    assertThat(invalidFields(filter)).containsExactlyInAnyOrder("pageNumber", "pageSize");
   }
 
   @Test
@@ -104,11 +132,11 @@ class RequestValidationTest {
 
   private static PatientRequest patient(String password) {
     return new PatientRequest(
-        "Ann", "Lee", "ann@pms.ie", null, LocalDate.of(1990, 1, 1), password);
+        "Ann", "Lee", "ann@pms.ie", "1 Main Street", LocalDate.of(1990, 1, 1), password);
   }
 
   private static DoctorRequest doctor(String password) {
     return new DoctorRequest(
-        "Ann", "Lee", "Dr.", 1L, "ann@pms.ie", null, "Primary Care", password);
+        "Ann", "Lee", "Dr.", 1L, "ann@pms.ie", "1", "Primary Care", password);
   }
 }

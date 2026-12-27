@@ -19,6 +19,7 @@ import com.pms.exception.ServiceUnavailableException;
 import com.pms.models.dto.appointment.AppointmentFilter;
 import com.pms.models.dto.appointment.AppointmentRequest;
 import com.pms.models.dto.appointment.AppointmentStatus;
+import com.pms.models.dto.appointment.AppointmentType;
 import com.pms.models.dto.appointment.CancelAppointmentRequest;
 import com.pms.models.dto.doctor.DoctorResponse;
 import com.pms.models.dto.patient.PatientResponse;
@@ -80,11 +81,13 @@ class AppointmentServiceTest {
     when(repository.findByIdAndPatientId(5L, 1L)).thenReturn(Optional.of(saved));
 
     service.update(
-        5L, 1L, new AppointmentRequest(2L, START.plusDays(1), null, "New title", "New text"));
+        5L, 1L, new AppointmentRequest(
+            2L, START.plusDays(1), AppointmentType.VACCINATION, "New title", "New text"));
 
     assertThat(saved.getStartTime()).isEqualTo(START.plusDays(1));
     assertThat(saved.getEndTime()).isEqualTo(START.plusDays(1).plusMinutes(60));
     assertThat(saved.getTitle()).isEqualTo("New title");
+    assertThat(saved.getType()).isEqualTo(AppointmentType.VACCINATION);
     verify(repository).save(saved);
   }
 

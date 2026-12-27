@@ -59,7 +59,13 @@ public class DoctorRequest {
   @Email(message = "Invalid email")
   private String email;
 
-  @Schema(description = "Doctor phone", name = "phone", example = "+1-555-0123")
+  @Schema(
+      description = "Doctor phone",
+      name = "phone",
+      requiredMode = Schema.RequiredMode.REQUIRED,
+      example = "+1-555-0123")
+  @NotBlank(message = "Doctor's phone cannot be blank")
+  @Size(max = 30, message = "Doctor's phone cannot exceed 30 characters")
   private String phone;
 
   @Schema(

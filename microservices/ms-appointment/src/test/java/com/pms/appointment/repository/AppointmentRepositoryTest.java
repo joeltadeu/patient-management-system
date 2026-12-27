@@ -34,6 +34,7 @@ class AppointmentRepositoryTest {
 
   @Test
   void appliesEveryFilter() {
+    assertThat(find(null, f -> f.setPatientId(1L))).containsExactly("b", "a");
     assertThat(find(null, f -> f.setDoctorId(10L))).containsExactly("c", "a");
     assertThat(find(null, f -> f.setStatus(AppointmentStatus.CANCELLED))).containsExactly("b");
     assertThat(find(null, f -> f.setStartDate(LocalDate.of(2027, 1, 2)))).containsExactly("c", "b");

@@ -233,7 +233,7 @@ public class AppointmentController implements PmsController {
   public ResponseEntity<AppointmentResponse> cancel(
       @PathVariable Long patientId,
       @PathVariable Long id,
-      @RequestBody CancelAppointmentRequest request) {
+      @RequestBody @Valid CancelAppointmentRequest request) {
     log.info(
         "Cancelling appointment id={} for patientId={}, reason={}",
         id,
@@ -403,7 +403,8 @@ public class AppointmentController implements PmsController {
       })
   @GetMapping("/v1/patients/{patientId}/appointments")
   @PreAuthorize(OWNS_PATIENT)
-  public Page<AppointmentResponse> list(@PathVariable Long patientId, AppointmentFilter filter) {
+  public Page<AppointmentResponse> list(
+      @PathVariable Long patientId, @Valid AppointmentFilter filter) {
 
     log.info("Listing appointments for patientId={}, filter={}", patientId, filter);
     var page = service.findAllByPatientId(patientId, filter);
@@ -413,7 +414,7 @@ public class AppointmentController implements PmsController {
 
   @GetMapping("/v1/appointments")
   @PreAuthorize("hasRole('HEALTHCARE_ADMIN')")
-  public Page<AppointmentResponse> list(AppointmentFilter filter) {
+  public Page<AppointmentResponse> list(@Valid AppointmentFilter filter) {
 
     log.info("Listing appointments for filter={}", filter);
     var page = service.findAll(filter);

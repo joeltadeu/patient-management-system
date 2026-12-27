@@ -37,7 +37,12 @@ public class SecurityConfig {
     http.csrf(AbstractHttpConfigurer::disable)
         .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .exceptionHandling(
-            ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+            ex ->
+                ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+                    // The default forwards to /error, which has no token and would answer 401
+                    .accessDeniedHandler(
+                        (request, response, denied) ->
+                            response.setStatus(HttpStatus.FORBIDDEN.value())))
         .authorizeHttpRequests(
             auth ->
                 auth

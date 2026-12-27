@@ -80,7 +80,7 @@ public class AppointmentRepositoryImpl implements AppointmentRepositoryCustom {
   }
 
   private Predicate getPredicate(AppointmentFilter criteria, Root<Appointment> root) {
-    return getPredicate(null, criteria, root);
+    return getPredicate(criteria.getPatientId(), criteria, root);
   }
 
   private Predicate getPredicate(
@@ -118,7 +118,7 @@ public class AppointmentRepositoryImpl implements AppointmentRepositoryCustom {
   }
 
   private long getRecordsCount(AppointmentFilter criteria) {
-    return getRecordsCount(null, criteria);
+    return getRecordsCount(criteria.getPatientId(), criteria);
   }
 
   private long getRecordsCount(Long patientId, AppointmentFilter criteria) {

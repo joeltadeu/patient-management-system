@@ -1,5 +1,6 @@
 package com.pms.appointment.controller;
 
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
@@ -44,7 +45,10 @@ class AppointmentApiTest {
 
   private static final String MINE = "/v1/patients/1/appointments";
   private static final String SOMEONE_ELSES = "/v1/patients/2/appointments";
-  private static final String BODY = "{\"doctorId\":2,\"startTime\":\"2027-01-01T10:00:00\"}";
+  private static final String BODY =
+      """
+      {"doctorId":2,"startTime":"2027-01-01T10:00:00","type":"CONSULTATION","title":"Check-up"}
+      """;
   private static final RequestPostProcessor ADMIN = as("ROLE_HEALTHCARE_ADMIN", null);
   private static final RequestPostProcessor PATIENT = as("ROLE_PATIENT", 1L);
 
@@ -94,7 +98,9 @@ class AppointmentApiTest {
     when(service.findAll(any())).thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 10), 0));
 
     mvc.perform(delete(MINE + "/5").with(PATIENT)).andExpect(status().isForbidden());
-    mvc.perform(get("/v1/appointments").with(PATIENT)).andExpect(status().isForbidden());
+    mvc.perform(get("/v1/appointments").with(PATIENT))
+        .andExpect(status().isForbidden())
+        .andExpect(status().reason(nullValue())); // a reason means a forward to /error: 401
     mvc.perform(get("/v1/appointments").with(ADMIN)).andExpect(status().isOk());
     mvc.perform(delete(MINE + "/5").with(ADMIN)).andExpect(status().isNoContent());
     verify(service).delete(1L, 5L);
@@ -104,7 +110,7 @@ class AppointmentApiTest {
   void invalidRequestNamesTheFields() throws Exception {
     mvc.perform(post(MINE).with(PATIENT).contentType(MediaType.APPLICATION_JSON).content("{}"))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.attributes.length()").value(2));
+        .andExpect(jsonPath("$.attributes.length()").value(4));
   }
 
   @Test

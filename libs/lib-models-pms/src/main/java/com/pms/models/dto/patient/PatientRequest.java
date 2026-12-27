@@ -44,7 +44,13 @@ public class PatientRequest {
   @Email(message = "Invalid email")
   private String email;
 
-  @Schema(description = "Patient address", name = "address", example = "Coosan Road, Jolly Mariner")
+  @Schema(
+      description = "Patient address",
+      name = "address",
+      requiredMode = Schema.RequiredMode.REQUIRED,
+      example = "Coosan Road, Jolly Mariner")
+  @NotBlank(message = "Patient's address cannot be blank")
+  @Size(max = 150, message = "Patient's address cannot exceed 150 characters")
   private String address;
 
   @Schema(

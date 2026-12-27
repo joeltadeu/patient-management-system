@@ -1,5 +1,6 @@
 package com.pms.auth.controller;
 
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -87,7 +88,8 @@ class AuthApiTest {
         .andExpect(status().isUnauthorized());
     mvc.perform(
             delete("/v1/users/domain/3").param("role", "ROLE_DOCTOR").with(user("2").roles("DOCTOR")))
-        .andExpect(status().isForbidden());
+        .andExpect(status().isForbidden())
+        .andExpect(status().reason(nullValue())); // a reason means a forward to /error: 401
   }
 
   @Test

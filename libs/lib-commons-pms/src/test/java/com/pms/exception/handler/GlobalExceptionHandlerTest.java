@@ -129,6 +129,9 @@ class GlobalExceptionHandlerTest {
   @Test
   void missingParameterAndUnreadableBodyAreBadRequests() throws Exception {
     mvc.perform(get("/param")).andExpect(status().isBadRequest());
+    mvc.perform(get("/param?page=abc"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.description").value("Invalid value for 'page'"));
     postJson("/valid", "{broken").andExpect(status().isBadRequest());
   }
 

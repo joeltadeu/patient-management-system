@@ -1,5 +1,6 @@
 package com.pms.doctor.controller;
 
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
@@ -74,7 +75,7 @@ class DoctorApiTest {
   void createReportsEveryInvalidField() throws Exception {
     mvc.perform(post(URL).with(ADMIN).contentType(MediaType.APPLICATION_JSON).content("{}"))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.attributes.length()").value(7));
+        .andExpect(jsonPath("$.attributes.length()").value(8));
   }
 
   @Test
@@ -93,7 +94,9 @@ class DoctorApiTest {
   void listCreateAndDeleteAreForAdminsOnly() throws Exception {
     var self = as("ROLE_DOCTOR", 7L);
 
-    mvc.perform(get(URL).with(self)).andExpect(status().isForbidden());
+    mvc.perform(get(URL).with(self))
+        .andExpect(status().isForbidden())
+        .andExpect(status().reason(nullValue())); // a reason means a forward to /error: 401
     mvc.perform(post(URL).with(self).contentType(MediaType.APPLICATION_JSON).content(BODY))
         .andExpect(status().isForbidden());
     mvc.perform(delete(URL + "/7").with(self)).andExpect(status().isForbidden());
@@ -120,6 +123,11 @@ class DoctorApiTest {
     when(service.findById(7L)).thenReturn(doctor());
 
     mvc.perform(get(URL + "/7").with(as("ROLE_PATIENT", 3L))).andExpect(status().isOk());
+  }
+
+  @Test
+  void impossiblePageIsABadRequest() throws Exception {
+    mvc.perform(get(URL + "?pageNumber=-1").with(ADMIN)).andExpect(status().isBadRequest());
   }
 
   @Test

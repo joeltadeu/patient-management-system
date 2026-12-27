@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
@@ -130,6 +131,16 @@ public class GlobalExceptionHandler {
   public ResponseEntity<ExceptionResponse> missingServletRequestParameter(
       MissingServletRequestParameterException ex) {
     ExceptionResponse err = new ExceptionResponse(HttpStatus.BAD_REQUEST, ex.getMessage());
+    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(err);
+  }
+
+  /** A value of the wrong type in the path or the query, such as {@code /v1/doctors/abc}: 400. */
+  @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+  @ResponseBody
+  public ResponseEntity<ExceptionResponse> typeMismatch(MethodArgumentTypeMismatchException e) {
+    ExceptionResponse err =
+        new ExceptionResponse(
+            HttpStatus.BAD_REQUEST, "Invalid value for '%s'".formatted(e.getName()));
     return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(err);
   }
 

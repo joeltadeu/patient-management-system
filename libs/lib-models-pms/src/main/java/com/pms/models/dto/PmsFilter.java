@@ -1,6 +1,7 @@
 package com.pms.models.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Min;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.springframework.data.domain.Sort;
@@ -13,12 +14,14 @@ public class PmsFilter {
             name = "pageNumber",
             requiredMode = Schema.RequiredMode.REQUIRED,
             example = "0")
+    @Min(value = 0, message = "Page number cannot be negative")
     private Integer pageNumber = 0;
 
     @Schema(description = "Number of records per page",
             name = "pageSize",
             requiredMode = Schema.RequiredMode.REQUIRED,
             example = "10")
+    @Min(value = 1, message = "Page size must be at least 1")
     private Integer pageSize = 10;
 
     private Sort.Direction sortDirection = Sort.Direction.ASC;
