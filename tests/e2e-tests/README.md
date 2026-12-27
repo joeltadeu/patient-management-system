@@ -1,4 +1,4 @@
-![Java](https://img.shields.io/badge/Java-21-orange)
+![Java](https://img.shields.io/badge/Java-25-orange)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://mit-license.org/)
 
 # PMS Integration Test

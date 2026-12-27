@@ -54,6 +54,7 @@ Imports go one way: `pages` use `components` and `hooks`, and those use `api`. A
 | Load, with loading and error | [useLoad](../../frontend/src/hooks/useLoad.ts), [Loaded](../../frontend/src/components/Loaded.tsx) |
 | Submit once, and show the error | [useAction](../../frontend/src/hooks/useAction.ts), [Form](../../frontend/src/components/Form.tsx) |
 | List with filters and pages | [useFilters](../../frontend/src/hooks/useFilters.ts), [PagedList](../../frontend/src/components/PagedList.tsx) |
+| Choose from what the server offers | [ChoiceField](../../frontend/src/components/ChoiceField.tsx) |
 | Labelled input | [Field](../../frontend/src/components/Field.tsx) |
 
 - Filters and the page number live in the address, so that Back, reload and a shared link work.
@@ -62,10 +63,11 @@ Imports go one way: `pages` use `components` and `hooks`, and those use `api`. A
 
 ## 4. Talking to the API
 
-- All requests go through [client.ts](../../frontend/src/api/client.ts). It adds the token, turns an error into text that people can read, and ends the session on 401.
+- All requests go through [client.ts](../../frontend/src/api/client.ts). It adds the token and turns an error into text that people can read. On 401 it renews the session once and tries again; when that fails, the session ends.
 - One typed function per endpoint. No `fetch` in a component.
 - The browser only calls `/api` on its own address. nginx, or Vite while developing, sends it to the gateway. This avoids CORS, and the address of the gateway is not in the code.
 - Show the message of the server next to the form. Keep what the user typed.
+- Values come from the API, and people choose from a list. They never type an id. Example: [ChoiceField](../../frontend/src/components/ChoiceField.tsx).
 - Ignore the answer to an old request when a newer one was sent.
 
 ## 5. Security
@@ -74,7 +76,7 @@ Imports go one way: `pages` use `components` and `hooks`, and those use `api`. A
 - Routes and menu items follow the role: [App.tsx](../../frontend/src/App.tsx), [Private.tsx](../../frontend/src/session/Private.tsx).
 - Never `dangerouslySetInnerHTML`. React escapes everything else.
 - No secret in the code or in a `VITE_` variable. Everyone can read both.
-- Keep the token in `sessionStorage`, short-lived. A script injected in the page could read it there. When that risk is too high, use an `HttpOnly` cookie set by the server, with CSRF protection.
+- Keep the tokens in `sessionStorage`, and revoke the refresh token on log out. A script injected in the page could read it there. When that risk is too high, use an `HttpOnly` cookie set by the server, with CSRF protection.
 - Ask before deleting. Block a second click while a request runs.
 - `npm audit` has no high finding.
 
@@ -129,7 +131,4 @@ Imports go one way: `pages` use `components` and `hooks`, and those use `api`. A
 
 ## Where this repository differs
 
-| Rule | Here today |
-|---|---|
-| Values come from the API | The list of specialities is fixed in [constants.ts](../../frontend/src/constants.ts), because no endpoint returns it |
-| People choose, not type numbers | A patient must type the number of a doctor, because patients may not list doctors |
+Nothing is known today. When a rule is broken on purpose, write it here with the reason.

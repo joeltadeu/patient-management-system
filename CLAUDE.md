@@ -67,7 +67,7 @@ Check every change against the [OWASP Top 10](https://owasp.org/www-project-top-
 
 ## Do not
 
-- Edit a migration that has already run. Add a new one. Until the start-up script is replaced by Flyway, make the same change in `databases/scripts/pms-management.sql`.
+- Edit a migration that has already run. Add a new one.
 - Lower the coverage limit, skip a test or delete one to make the build pass.
 - Trust a header such as `X-Auth-User` from outside the gateway.
 - Change who may do what without asking.

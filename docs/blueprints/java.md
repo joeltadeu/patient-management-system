@@ -79,7 +79,8 @@ Inside a service, one package per layer. Example: [ms-doctor](../../microservice
 | 401 | No token, or one that is wrong or expired |
 | 403 | A valid token without permission |
 | 404 | The record does not exist |
-| 409 | The state of the record does not allow it |
+| 409 | The state of the record does not allow it, or someone else was first |
+| 429 | Too many attempts |
 | 503 | A service this one needs is down |
 
 A client mistake must never answer 500.
@@ -100,7 +101,7 @@ Check against the [OWASP Top 10](https://owasp.org/www-project-top-ten/).
 | Injection | Spring Data methods, Criteria API or bound parameters. Never join text into SQL or JPQL. Sort only by a fixed list of columns |
 | Secrets | From the environment. Start-up fails without them. `.env.example` has the names, `.env` is never committed |
 | Passwords | BCrypt. The same answer for an unknown email and a wrong password. A limit on login attempts |
-| Tokens | Short-lived, signed, checked by the gateway **and** by each service |
+| Tokens | Short-lived, signed, checked by the gateway **and** by each service. A refresh token works once, and only its hash is stored. Using one twice ends every session of that user |
 | Misconfiguration | Only `health`, `info` and `prometheus` are open. No stack trace in an answer. CORS lists the allowed addresses |
 | Database access | One user per service, with rights on its own schema only. Never `root` |
 | Containers | Small image, not running as `root`. Only the front end and the gateway are published |
@@ -121,16 +122,16 @@ Check against the [OWASP Top 10](https://owasp.org/www-project-top-ten/).
 - Retry only what is safe to repeat.
 - A read may answer with less data. A write must fail with 503 and save nothing.
 
-**Docker Compose.** One command starts everything. Fixed image versions, health checks, and `depends_on` that waits for them.
+**Docker Compose.** One command starts everything. Fixed image versions, health checks, and `depends_on` that waits for them. The project, the containers and the ports have names and numbers of their own, so that two projects run side by side. Data is in a named volume.
 
 ## 7. Database
 
-- Flyway is the only thing that creates or changes tables, in every environment.
+- Flyway is the only thing that creates or changes tables, in every environment. It has its own database user; the service may only read and write rows.
 - Never edit a migration that has run. Add a new one.
 - `ddl-auto` is `validate` or `none`.
 - `utf8mb4` for every table, so that every name can be stored.
 - Primary key, foreign keys inside the schema, unique constraints, and an index for each column used to filter.
-- Rules that two users can break at the same time, such as double bookings, need a constraint or a lock. A check in Java is not enough.
+- Rules that two users can break at the same time, such as double bookings, need a constraint or a lock. A check in Java is not enough. Example: [AppointmentScheduler](../../microservices/ms-appointment/src/main/java/com/pms/appointment/service/AppointmentScheduler.java).
 - Watch for N+1 queries when a list loads related records.
 
 ## 8. Observability
@@ -141,7 +142,7 @@ Check against the [OWASP Top 10](https://owasp.org/www-project-top-ten/).
 | Traces | Zipkin | One trace through the gateway and all services. 100% locally, less in production |
 | Metrics | Prometheus | `/actuator/prometheus` on every service, with percentiles for HTTP |
 | Dashboards | Grafana | Stored as files and loaded at start-up |
-| Alerts | Prometheus | A service is down, too many 5xx, slow answers, circuit open |
+| Alerts | Prometheus | A service is down, too many 5xx, slow answers, circuit open. Example: [alerts.yml](../../observability/prometheus/alerts.yml) |
 | Health | Actuator | Liveness and readiness |
 
 Dashboards every project needs. Copy them from [observability/grafana](../../observability/grafana/provisioning/dashboards):
@@ -186,19 +187,6 @@ Dashboards every project needs. Copy them from [observability/grafana](../../obs
 
 ## Where this repository differs
 
-These rules are the goal. This is what the code did not do yet on 27 December 2026.
-
 | Rule | Here today |
 |---|---|
-| Java 25 | Java 21, in the root POM, the images and the README |
-| Flyway creates the tables | Docker Compose creates them with [pms-management.sql](../../databases/scripts/pms-management.sql). The Flyway modules exist but are not run, so each change must be made twice |
-| `utf8mb4` | The doctor, patient and appointment tables are `latin1` |
-| A database user per service | All services use `root` |
-| Only the gateway is published | Every service and the database also publish their port |
-| Containers do not run as `root` | The images do not set another user |
-| Swagger on one page through the gateway | One page per service, on its own port |
-| Maximum page size | None |
-| Rules that two users can break need a lock | Two appointments can be made with one doctor at the same time, and appointments can be made in the past |
-| Limit on login attempts | None |
-| Alerts | None |
-| Token refresh | The table exists, but nothing uses it. A session ends after 15 minutes |
+| No HTTP call while a transaction is open | Creating, changing or deleting a doctor or patient calls the authentication service inside the transaction, so that both are saved or neither. A slow answer holds a database connection |

@@ -4,7 +4,7 @@
 
 Creates and seeds the `pms-auth` schema used by [ms-auth](../../../microservices/ms-auth), which stores users, roles and logins. The [Flyway](https://documentation.red-gate.com/flyway) scripts are in `src/main/resources/db/migration`, and they run when this application starts.
 
-Docker Compose does not need this project: it creates all four schemas from [databases/scripts/pms-management.sql](../../scripts/pms-management.sql). A change to one must be made in the other too.
+Docker Compose runs the same scripts with the Flyway image, in the container `pms-auth-migrations`. This application is for a database outside Docker.
 
 ## Run the migrations
 
@@ -20,7 +20,7 @@ Never edit a script that has already run: Flyway rejects it. Add a new one with 
 
 ## Stack
 
-- Java 21
+- Java 25
 - Spring Boot 4.2.1
 - Flyway
 - MariaDB

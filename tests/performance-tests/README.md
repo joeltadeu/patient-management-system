@@ -1,4 +1,4 @@
-![Java](https://img.shields.io/badge/Java-21-orange)
+![Java](https://img.shields.io/badge/Java-25-orange)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://mit-license.org/)
 
 # PMS Performance Test
@@ -154,10 +154,10 @@ Configuration values are resolved in the following order:
 ### Default Configuration (application.properties)
 
 ```properties
-authUrl=http://localhost:9094
-patientUrl=http://localhost:9094
-doctorUrl=http://localhost:9094
-appointmentUrl=http://localhost:9094
+authUrl=http://localhost:9194
+patientUrl=http://localhost:9194
+doctorUrl=http://localhost:9194
+appointmentUrl=http://localhost:9194
 users=2
 durationMinutes=2
 ```
@@ -191,15 +191,11 @@ Key libraries required to run Gatling tests:
 ---
 
 ## 💻 Running the Tests
-The whole system must be running. From the root of the repository, against the services directly (leave the URLs out to go through the gateway):
+The whole system must be running. From the root of the repository:
 
 ````bash
 ./mvnw -f tests/performance-tests/pom.xml gatling:test \
 -Dgatling.simulationClass=com.pms.performance.simulation.PmsLoadSimulation \
--DauthUrl=http://localhost:8084 \
--DpatientUrl=http://localhost:8081 \
--DdoctorUrl=http://localhost:8082 \
--DappointmentUrl=http://localhost:8083 \
 -Dusers=5 \
 -DdurationMinutes=10
 ````
