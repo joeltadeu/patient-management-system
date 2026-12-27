@@ -8,7 +8,7 @@ Docker Compose does not need this project: it creates all four schemas from [dat
 
 ## Entity Relationship Diagram (DER)
 
-![Alt text](../../../__assets/images/appointment-der.png?raw=true "Appointment DER")
+![Alt text](../../../__assets/images/database-appointment.png "Appointment DER")
 
 ## Run the migrations
 

@@ -213,7 +213,7 @@ directory.
 You can open the `karate-summary.html` file in any web browser to review the executed scenarios, request/response logs,
 assertion results, and overall test statistics.
 
-![Alt text](../../__assets/images/karate-results.png?raw=true "Karate Test Results Example")
+![Alt text](../../__assets/images/karate-results_1.png "Karate Test Results Example")
 
 ---
 

@@ -19,7 +19,7 @@ The Appointment Service API handles the scheduling and tracking of medical consu
 
 ## ️🗄️ Database
 
-![Alt text](../../__assets/images/appointment-der.png?raw=true "Entity Relationship Diagram")
+![Alt text](../../__assets/images/database-appointment.png "Entity Relationship Diagram")
 
 ---
 

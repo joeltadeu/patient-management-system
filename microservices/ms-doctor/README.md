@@ -19,7 +19,7 @@ The Doctor Service API is responsible for managing the lifecycle of doctor profi
 
 ## ️🗄️ Database
 
-![Alt text](../../__assets/images/doctor-der.png?raw=true "Entity Relationship Diagram")
+![Alt text](../../__assets/images/database-doctor.png "Entity Relationship Diagram")
 
 ---
 

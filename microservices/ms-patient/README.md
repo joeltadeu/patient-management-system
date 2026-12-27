@@ -19,7 +19,7 @@ The Patient Service API manages comprehensive patient records, handling personal
 
 ## ️🗄️ Database
 
-![Alt text](../../__assets/images/patient-der.png?raw=true "Entity Relationship Diagram")
+![Alt text](../../__assets/images/database-patient.png "Entity Relationship Diagram")
 
 ---
 
