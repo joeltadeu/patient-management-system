@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { createPatient, deletePatient, getPatient, updatePatient } from '../api/patients'
+import { createPatient, deletePatient, getPatient, getPatientLogin, retryPatientLogin, updatePatient } from '../api/patients'
 import type { Patient, PatientInput } from '../api/types'
 import { DeleteButton } from '../components/DeleteButton'
 import { Field } from '../components/Field'
 import { Form } from '../components/Form'
 import type { FormValues } from '../components/Form'
 import { Loaded } from '../components/Loaded'
+import { LoginStatus } from '../components/LoginStatus'
 import { Notice } from '../components/Notice'
 import { PersonFields } from '../components/PersonFields'
 import { fullName, localNow } from '../format'
@@ -58,8 +59,14 @@ export function PatientDetails({ id, admin = false }: { id: number; admin?: bool
                 </Link>
               )}
             </div>
-            {created && !saved && <Notice good>The patient is added and can log in.</Notice>}
+            {created && !saved && <Notice good>The patient is added.</Notice>}
             {saved && <Notice good>The details are saved.</Notice>}
+            <LoginStatus
+              loadKey={`login of patient ${id} ${saved}`}
+              load={() => getPatientLogin(id)}
+              retry={admin ? () => retryPatientLogin(id) : undefined}
+              changed={created || saved}
+            />
             <PatientForm
               patient={patient}
               submit="Save"

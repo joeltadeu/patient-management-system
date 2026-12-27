@@ -21,7 +21,7 @@ test('adds a doctor with a login', async () => {
   await user.type(screen.getByLabelText('Department'), 'Heart')
   await user.type(screen.getByLabelText('Phone'), '01 555 0100')
   await user.click(screen.getByRole('button', { name: 'Add doctor' }))
-  expect(await screen.findByText('The doctor is added and can log in.')).toBeDefined()
+  expect(await screen.findByText('The doctor is added.')).toBeDefined()
   expect(last('POST')?.body).toEqual({
     title: 'Dr.',
     firstName: 'Mary',
@@ -73,7 +73,7 @@ test('adds a patient with a login', async () => {
   fireEvent.change(screen.getByLabelText('Date of birth'), { target: { value: '1980-01-31' } })
   await user.type(screen.getByLabelText('Address'), '1 Main Street')
   await user.click(screen.getByRole('button', { name: 'Add patient' }))
-  expect(await screen.findByText('The patient is added and can log in.')).toBeDefined()
+  expect(await screen.findByText('The patient is added.')).toBeDefined()
   expect(last('POST')?.body).toMatchObject({ dateOfBirth: '1980-01-31', initialPassword: 'Patient@1234!' })
 })
 
@@ -105,4 +105,22 @@ test('deletes a patient', async () => {
   const user = openApp('/patients/7', ADMIN)
   await user.click(await screen.findByRole('button', { name: 'Delete patient' }))
   expect(await screen.findByText('No patients found.')).toBeDefined()
+})
+
+test.each([
+  ['/doctors/3', '/v1/doctors/3', doctor],
+  ['/patients/7', '/v1/patients/7', patient],
+])('an administrator tries a failed login again on %s', async (address, path, person) => {
+  const answers: Record<string, unknown> = {
+    [`GET ${path}`]: person,
+    [`GET ${path}/login`]: { status: 'FAILED', error: 'The email is taken' },
+    [`POST ${path}/login/retry`]: { status: 202 },
+  }
+  const { last } = mockApi(answers)
+  const user = openApp(address, ADMIN)
+  expect(await screen.findByText(/The email is taken/)).toBeDefined()
+  answers[`GET ${path}/login`] = { status: 'PENDING' }
+  await user.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByText('The login is being updated…')).toBeDefined()
+  expect(last('POST')?.url).toBe(`/api${path}/login/retry`)
 })

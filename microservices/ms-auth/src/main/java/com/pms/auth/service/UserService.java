@@ -19,79 +19,93 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class UserService {
 
+  /** Takes the place of the real one. No address can end in .invalid, so nobody ever has it. */
+  private static final String FREED_EMAIL = "deleted-%d@deleted.invalid";
+
   private final UserRepository userRepository;
   private final RoleRepository roleRepository;
   private final PasswordEncoder passwordEncoder;
 
-  /**
-   * Creates a new auth user account linked to a domain entity (doctor or patient). Called by
-   * ms-doctor and ms-patient after persisting their own domain record. Only HEALTHCARE_ADMIN may
-   * trigger this — enforced at the controller layer.
-   */
+  /** An administrator adds a login by hand. */
   @Transactional
   public CreateUserResponse create(CreateUserRequest request) {
-    log.info(
-        "Creating auth user for email={}, role={}, domainId={}",
-        request.getEmail(),
-        request.getRole(),
-        request.getDomainId());
-
-    if (userRepository.existsByEmail(request.getEmail())) {
-      throw new BadRequestException(
-          "An account with email '%s' already exists".formatted(request.getEmail()));
+    if (request.getDomainId() != null
+        && userRepository
+            .findByDomainIdAndRoleName(request.getDomainId(), request.getRole())
+            .isPresent()) {
+      throw new BadRequestException("This person already has a login. Disable it first");
     }
-
-    var role =
-        roleRepository
-            .findByName(request.getRole())
-            .orElseThrow(
-                () ->
-                    new BadRequestException(
-                        "Unknown role '%s'. Accepted: ROLE_DOCTOR, ROLE_PATIENT, ROLE_HEALTHCARE_ADMIN"
-                            .formatted(request.getRole())));
-
     var user =
-        User.builder()
-            .email(request.getEmail())
-            .passwordHash(passwordEncoder.encode(request.getPassword()))
-            .domainId(request.getDomainId())
-            .enabled(true)
-            .roles(Set.of(role))
-            .build();
-
-    userRepository.save(user);
-    log.info("Auth user created with id={} for email={}", user.getId(), user.getEmail());
+        add(
+            request.getDomainId(),
+            request.getRole(),
+            request.getEmail(),
+            passwordEncoder.encode(request.getPassword()));
 
     return CreateUserResponse.builder()
         .id(user.getId())
         .email(user.getEmail())
-        .role(role.getName())
+        .role(request.getRole())
         .domainId(user.getDomainId())
         .build();
   }
 
   /**
-   * Changes the email someone logs in with — called when a doctor or patient changes theirs. Someone
-   * without an account has nothing to change.
+   * Gives a doctor or patient this email to log in with. Someone without a login gets one, unless
+   * there is no password for it.
    */
   @Transactional
-  public void changeEmail(Long domainId, String role, String email) {
+  public void saveLogin(Long domainId, String role, String email, String passwordHash) {
     var user = userRepository.findByDomainIdAndRoleName(domainId, role);
-    if (user.isEmpty() || user.get().getEmail().equals(email)) {
-      return;
+    if (user.isPresent()) {
+      changeEmail(user.get(), email);
+    } else if (passwordHash != null) {
+      add(domainId, role, email, passwordHash);
     }
-    if (userRepository.existsByEmailAndIdNot(email, user.get().getId())) {
-      throw new BadRequestException("An account with email '%s' already exists".formatted(email));
-    }
-    user.get().setEmail(email);
-    userRepository.save(user.get());
-    log.info("Email of auth user id={} changed", user.get().getId());
   }
 
-  /**
-   * Disables an auth account — called when a doctor or patient is deleted. Uses soft-disable rather
-   * than hard delete to preserve audit history.
-   */
+  private void changeEmail(User user, String email) {
+    if (user.getEmail().equals(email)) {
+      return;
+    }
+    if (userRepository.existsByEmailAndIdNot(email, user.getId())) {
+      throw emailTaken(email);
+    }
+    user.setEmail(email);
+    userRepository.save(user);
+    log.info("Email of auth user id={} changed", user.getId());
+  }
+
+  private User add(Long domainId, String roleName, String email, String passwordHash) {
+    if (userRepository.existsByEmail(email)) {
+      throw emailTaken(email);
+    }
+    var role =
+        roleRepository
+            .findByName(roleName)
+            .orElseThrow(
+                () ->
+                    new BadRequestException(
+                        "Unknown role '%s'. Accepted: ROLE_DOCTOR, ROLE_PATIENT, ROLE_HEALTHCARE_ADMIN"
+                            .formatted(roleName)));
+    var user =
+        userRepository.save(
+            User.builder()
+                .email(email)
+                .passwordHash(passwordHash)
+                .domainId(domainId)
+                .enabled(true)
+                .roles(Set.of(role))
+                .build());
+    log.info("Auth user created with id={}, role={}, domainId={}", user.getId(), roleName, domainId);
+    return user;
+  }
+
+  private static BadRequestException emailTaken(String email) {
+    return new BadRequestException("Another login already uses the email '%s'".formatted(email));
+  }
+
+  /** Disables the login but keeps it, to know later what it did. Its email can be used again. */
   @Transactional
   public void disableByDomainId(Long domainId, String role) {
     log.info("Disabling auth user for domainId={}, role={}", domainId, role);
@@ -100,6 +114,7 @@ public class UserService {
         .ifPresent(
             user -> {
               user.setEnabled(false);
+              user.setEmail(FREED_EMAIL.formatted(user.getId()));
               userRepository.save(user);
               log.info("Auth user id={} disabled", user.getId());
             });

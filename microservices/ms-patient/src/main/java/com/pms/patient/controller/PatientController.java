@@ -50,7 +50,7 @@ public class PatientController implements PmsController {
 
   @Operation(
       summary = "Register a Patient",
-      description = "This endpoint is responsible to register a new patient",
+      description = "Saves the patient. The login is created a moment later: see `/v1/patients/{id}/login`",
       security = @SecurityRequirement(name = AUTHORIZATION))
   @ApiResponses(
       value = {

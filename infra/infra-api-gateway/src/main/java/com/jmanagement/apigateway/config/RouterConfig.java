@@ -146,7 +146,6 @@ public class RouterConfig {
   }
 
   // ── Auth service — user management (JWT required) ────────────────────────
-  // /v1/users/domain/{id}/email has no route on purpose: only the services call it
   @Bean
   public RouterFunction<ServerResponse> authUserRoutes() {
     return route("auth-service-users")
@@ -200,7 +199,9 @@ public class RouterConfig {
   public RouterFunction<ServerResponse> patientRoutes() {
     return route("patient-service")
         .route(
-            RequestPredicates.path("/v1/patients").or(RequestPredicates.path("/v1/patients/{id}")),
+            RequestPredicates.path("/v1/patients")
+                .or(RequestPredicates.path("/v1/patients/{id}"))
+                .or(RequestPredicates.path("/v1/patients/{id}/login/**")),
             http())
         .filter(jwtFilter.apply())
         .filter(lb("PATIENT-SERVICE"))

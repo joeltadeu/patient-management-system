@@ -1,0 +1,2 @@
+com.pms.login.message.LoginMessagingAutoConfiguration
+com.pms.login.outbox.LoginOutboxAutoConfiguration

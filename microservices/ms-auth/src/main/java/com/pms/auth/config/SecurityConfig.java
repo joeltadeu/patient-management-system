@@ -1,10 +1,10 @@
 package com.pms.auth.config;
 
+import com.pms.login.message.LoginCommand;
 import com.pms.security.JwtAuthenticationFilter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -64,9 +64,6 @@ public class SecurityConfig {
                         "/swagger-ui/**",
                         "/webjars/**")
                     .permitAll()
-                    // Changing a login email: the owner too (checked by @PreAuthorize)
-                    .requestMatchers(HttpMethod.PUT, "/v1/users/domain/*/email")
-                    .hasAnyRole("DOCTOR", "PATIENT", "HEALTHCARE_ADMIN")
                     // User management — requires HEALTHCARE_ADMIN (enforced by @PreAuthorize too)
                     .requestMatchers("/v1/users/**")
                     .hasRole("HEALTHCARE_ADMIN")
@@ -77,9 +74,8 @@ public class SecurityConfig {
     return http.build();
   }
 
-  /** BCrypt cost 12. */
   @Bean
   public PasswordEncoder passwordEncoder() {
-    return new BCryptPasswordEncoder(12);
+    return new BCryptPasswordEncoder(LoginCommand.PASSWORD_STRENGTH);
   }
 }

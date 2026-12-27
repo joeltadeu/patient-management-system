@@ -1,7 +1,6 @@
 package com.pms.auth.controller;
 
 import com.pms.auth.service.UserService;
-import com.pms.models.dto.auth.ChangeEmailRequest;
 import com.pms.models.dto.auth.CreateUserRequest;
 import com.pms.models.dto.auth.CreateUserResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -17,7 +16,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-/** Account management, for administrators. Doctors and patients may change their own email. */
+/** Account management, for administrators. */
 @RestController
 @RequestMapping("/v1/users")
 @RequiredArgsConstructor
@@ -27,22 +26,18 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
     description = "Create and manage auth accounts — HEALTHCARE_ADMIN only")
 public class UserController {
 
-  private static final String OWNS_ACCOUNT =
-      "hasRole('HEALTHCARE_ADMIN') or "
-          + "(hasAuthority(#role) and authentication.credentials == #domainId)";
-
   private final UserService userService;
 
   @Operation(
       summary = "Create a user account",
       description =
-          "Creates an auth account for a doctor or patient after their domain record has been saved. "
-              + "Restricted to HEALTHCARE_ADMIN.",
+          "Creates an account by hand, for an administrator or to replace a login. A new doctor or "
+              + "patient gets one by itself. Restricted to HEALTHCARE_ADMIN.",
       security = @SecurityRequirement(name = "Authorization"))
   @ApiResponses(
       value = {
         @ApiResponse(responseCode = "201", description = "User account created"),
-        @ApiResponse(responseCode = "400", description = "Invalid request or email already taken"),
+        @ApiResponse(responseCode = "400", description = "Invalid request, email already taken, or the person has a login"),
         @ApiResponse(responseCode = "401", description = "Unauthorized"),
         @ApiResponse(
             responseCode = "403",
@@ -62,33 +57,10 @@ public class UserController {
   }
 
   @Operation(
-      summary = "Change the login email by domain id",
-      description =
-          "Called by the doctor and patient services when someone changes their email. The gateway "
-              + "has no route for it, so that both emails always change together.",
-      security = @SecurityRequirement(name = "Authorization"))
-  @ApiResponses(
-      value = {
-        @ApiResponse(responseCode = "204", description = "Email changed, or there is no account"),
-        @ApiResponse(responseCode = "400", description = "Invalid email or already taken"),
-        @ApiResponse(responseCode = "401", description = "Unauthorized"),
-        @ApiResponse(responseCode = "403", description = "Forbidden — not your own account")
-      })
-  @PutMapping("/domain/{domainId}/email")
-  @PreAuthorize(OWNS_ACCOUNT)
-  public ResponseEntity<Void> changeEmail(
-      @PathVariable Long domainId,
-      @RequestParam String role,
-      @RequestBody @Valid ChangeEmailRequest request) {
-    userService.changeEmail(domainId, role, request.email());
-    return ResponseEntity.noContent().build();
-  }
-
-  @Operation(
       summary = "Disable a user account by domain id",
       description =
           "Soft-disables the auth account linked to a domain entity (doctor or patient). "
-              + "Called internally when a domain record is deleted. Restricted to HEALTHCARE_ADMIN.",
+              + "Its email can be used again. Restricted to HEALTHCARE_ADMIN.",
       security = @SecurityRequirement(name = "Authorization"))
   @ApiResponses(
       value = {

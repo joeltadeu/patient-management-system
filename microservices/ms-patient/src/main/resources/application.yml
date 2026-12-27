@@ -6,6 +6,9 @@ spring:
   datasource:
     hikari:
       pool-name: pms-patient-pool
+      # The default of MariaDB also locks the rows next to the changed ones, so two requests
+      # that have nothing to do with each other can stop one another
+      transaction-isolation: TRANSACTION_READ_COMMITTED
     driver-class-name: org.mariadb.jdbc.Driver
   jpa:
     properties:
@@ -17,6 +20,18 @@ spring:
     init:
       mode: always
       continue-on-error: true
+  rabbitmq:
+    publisher-confirm-type: simple
+    template:
+      observation-enabled: true
+    listener:
+      simple:
+        observation-enabled: true
+        retry:
+          enabled: true
+          max-retries: 3
+          initial-interval: 1s
+          multiplier: 3
   jackson:
     date-format: yyyy-MM-dd HH:mm:ss
     default-property-inclusion: non_null
@@ -79,3 +94,7 @@ pms:
   jwt:
     # No default on purpose: a published default lets anyone sign an admin token
     secret: ${JWT_SECRET}
+  login:
+    # whose logins this service asks for, and where the answers come
+    role: ROLE_PATIENT
+    results-queue: pms.login.results.patient

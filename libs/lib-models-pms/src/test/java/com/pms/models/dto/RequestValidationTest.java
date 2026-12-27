@@ -9,6 +9,8 @@ import com.pms.models.dto.appointment.CancelAppointmentRequest;
 import com.pms.models.dto.appointment.DoctorAppointment;
 import com.pms.models.dto.appointment.PatientAppointment;
 import com.pms.models.dto.auth.CreateUserRequest;
+import com.pms.models.dto.auth.LoginState;
+import com.pms.models.dto.doctor.DoctorNameFilter;
 import com.pms.models.dto.doctor.DoctorRequest;
 import com.pms.models.dto.patient.PatientRequest;
 import com.pms.models.validation.OnCreate;
@@ -90,6 +92,22 @@ class RequestValidationTest {
     filter.setPageSize(0);
 
     assertThat(invalidFields(filter)).containsExactlyInAnyOrder("pageNumber", "pageSize");
+  }
+
+  @Test
+  void aSearchThatIsTooLongIsReported() {
+    var filter = new DoctorNameFilter();
+    filter.setSearch("x".repeat(101));
+
+    assertThat(invalidFields(filter)).containsExactly("search");
+  }
+
+  /** The front end compares these names. */
+  @Test
+  void loginStatesDoNotChange() {
+    assertThat(LoginState.values())
+        .extracting(Enum::name)
+        .containsExactly("UP_TO_DATE", "PENDING", "FAILED");
   }
 
   @Test

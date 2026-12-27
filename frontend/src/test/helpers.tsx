@@ -68,6 +68,8 @@ const COMMON: Record<string, Answer> = {
     { id: 5, name: 'Cardiology' },
     { id: 14, name: 'Neurology' },
   ],
+  'GET /v1/doctors/3/login': { status: 'UP_TO_DATE' },
+  'GET /v1/patients/7/login': { status: 'UP_TO_DATE' },
   'POST /v1/auth/logout': undefined,
 }
 

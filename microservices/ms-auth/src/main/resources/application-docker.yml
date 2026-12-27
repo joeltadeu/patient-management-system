@@ -5,6 +5,10 @@ spring:
     url: jdbc:mariadb://pms-mariadb:3306/pms-auth?useSSL=false&serverTimezone=UTC
     username: pms-auth
     password: ${DB_PASSWORD}
+  rabbitmq:
+    host: rabbitmq
+    username: pms
+    password: ${RABBITMQ_PASSWORD}
 
 eureka:
   client:

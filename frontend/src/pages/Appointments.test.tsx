@@ -1,6 +1,6 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
-import { ADMIN, DOCTOR, PATIENT, appointment, mockApi, openApp, page } from '../test/helpers'
+import { ADMIN, DOCTOR, PATIENT, appointment, doctor, mockApi, openApp, page } from '../test/helpers'
 
 const OWN = '/v1/patients/7/appointments'
 
@@ -28,11 +28,11 @@ test('an administrator filters everyone, and turns the page', async () => {
 })
 
 test('an administrator chooses a doctor to filter by', async () => {
-  const { calls } = mockApi({ 'GET /v1/appointments': page([appointment]) })
+  const { calls } = mockApi({ 'GET /v1/appointments': page([appointment]), 'GET /v1/doctors/3': doctor })
   const user = openApp('/appointments', ADMIN)
-  await user.selectOptions(await screen.findByLabelText('Doctor'), 'Dr. Mary Byrne, Cardiology')
+  await user.type(await screen.findByLabelText('Doctor'), 'Dr. Mary Byrne, Cardiology')
   await user.click(screen.getByRole('button', { name: 'Search' }))
-  expect(await screen.findByLabelText('Doctor')).toHaveProperty('value', '3')
+  expect(await screen.findByDisplayValue('Dr. Mary Byrne, Cardiology')).toBeDefined()
   expect(calls.map(({ url }) => url)).toContain('/api/v1/appointments?doctorId=3&pageNumber=0&pageSize=10')
 })
 
@@ -61,7 +61,7 @@ test('a patient chooses a doctor and books', async () => {
   })
   const user = openApp('/patients/7/appointments/new', PATIENT)
   await user.type(screen.getByLabelText('Title'), 'Knee pain')
-  await user.selectOptions(await screen.findByLabelText('Doctor'), 'Dr. Mary Byrne, Cardiology')
+  await user.type(await screen.findByLabelText('Doctor'), 'Dr. Mary Byrne, Cardiology')
   fireEvent.change(screen.getByLabelText('Date and time'), { target: { value: '2099-05-04T10:30' } })
   await user.selectOptions(screen.getByLabelText('Type'), 'Follow-up')
   await user.type(screen.getByLabelText('Description'), 'After running')
@@ -83,7 +83,7 @@ test('an administrator changes an appointment', async () => {
   })
   const user = openApp('/patients/7/appointments/20', ADMIN)
   await user.click(await screen.findByRole('link', { name: 'Change' }))
-  expect(await screen.findByLabelText('Doctor')).toHaveProperty('value', '3')
+  expect(await screen.findByLabelText('Doctor')).toHaveProperty('value', 'Dr. Mary Byrne')
   const title = screen.getByLabelText('Title')
   await user.clear(title)
   await user.type(title, 'Both knees')
@@ -120,7 +120,6 @@ test('an administrator deletes an appointment', async () => {
   })
   const user = openApp('/patients/7/appointments/20', ADMIN)
   await user.click(await screen.findByRole('button', { name: 'Delete' }))
-  const main = within(await screen.findByRole('main'))
-  expect(await main.findByText('No appointments found.')).toBeDefined()
+  expect(await screen.findByText('No appointments found.')).toBeDefined()
   expect(last('DELETE')?.url).toBe(`/api${OWN}/20`)
 })

@@ -51,12 +51,7 @@ export function Appointments({ title, patientId, doctorId }: Props) {
           <input type="date" name="endDate" defaultValue={values.endDate} />
         </Field>
         {!doctorId && (
-          <DoctorSelect
-            optional
-            chosen={
-              values.doctorId ? { id: Number(values.doctorId), name: `Doctor ${values.doctorId}` } : undefined
-            }
-          />
+          <DoctorSelect optional chosen={values.doctorId ? { id: Number(values.doctorId) } : undefined} />
         )}
       </FilterBar>
       <PagedList

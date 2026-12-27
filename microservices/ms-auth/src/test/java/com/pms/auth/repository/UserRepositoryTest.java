@@ -36,6 +36,7 @@ class UserRepositoryTest {
     user.setEnabled(false);
     users.saveAndFlush(user);
 
+    assertThat(users.findByDomainIdAndRoleName(user.getDomainId(), "ROLE_DOCTOR")).isEmpty();
     assertThat(user.getUpdatedAt()).isAfterOrEqualTo(before);
   }
 

@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Browser, Page } from '@playwright/test'
 
 const unique = Date.now()
+const LOGIN_READY = 'The login is up to date.'
 const PASSWORD = 'Browser@1234!'
 const doctor = { lastName: `Doctor${unique}`, email: `doctor-${unique}@example.com` }
 const patient = { lastName: `Patient${unique}`, email: `patient-${unique}@example.com` }
@@ -26,6 +27,12 @@ async function fillPerson(page: Page, person: typeof doctor) {
   await page.getByLabel(/^First password/).fill(PASSWORD)
 }
 
+/** Types the name, and waits until the search has found it. */
+async function chooseDoctor(page: Page, number: string) {
+  await page.getByLabel('Doctor').fill(`Dr. Test ${doctor.lastName}, Cardiology`)
+  await expect(page.locator('[name=doctorId]')).toHaveValue(number)
+}
+
 /** The number at the end of an address such as /doctors/12. */
 const numberOf = (page: Page) => new URL(page.url()).pathname.split('/').at(-1)!
 
@@ -40,6 +47,7 @@ test('an administrator, a patient and a doctor use the whole application', async
   await admin.getByLabel('Phone').fill('01 555 0100')
   await admin.getByRole('button', { name: 'Add doctor' }).click()
   await expect(admin.getByText('The doctor is added')).toBeVisible()
+  await expect(admin.getByText(LOGIN_READY)).toBeVisible()
   const doctorNumber = numberOf(admin)
 
   await admin.getByRole('link', { name: 'Patients' }).click()
@@ -49,6 +57,7 @@ test('an administrator, a patient and a doctor use the whole application', async
   await admin.getByLabel('Address').fill('1 Main Street, Dublin')
   await admin.getByRole('button', { name: 'Add patient' }).click()
   await expect(admin.getByText('The patient is added')).toBeVisible()
+  await expect(admin.getByText(LOGIN_READY)).toBeVisible()
   const patientNumber = numberOf(admin)
 
   // the new patient logs in and books with the new doctor
@@ -56,7 +65,7 @@ test('an administrator, a patient and a doctor use the whole application', async
   await expect(visitor.getByText('No appointments found.')).toBeVisible()
   await visitor.getByRole('link', { name: 'Book an appointment' }).click()
   await visitor.getByLabel('Title').fill('Knee pain')
-  await visitor.getByLabel('Doctor').selectOption(`Dr. Test ${doctor.lastName}, Cardiology`)
+  await chooseDoctor(visitor, doctorNumber)
   await visitor.getByLabel('Date and time').fill('2099-05-04T10:30')
   await visitor.getByRole('button', { name: 'Book' }).click()
   await expect(visitor.getByText('The appointment is saved.')).toBeVisible()
@@ -82,7 +91,8 @@ test('an administrator, a patient and a doctor use the whole application', async
   await visitor.getByRole('button', { name: 'Save' }).click()
   await expect(visitor.getByText('The details are saved.')).toBeVisible()
 
-  // the new email is also the login
+  // the new email is also the login, a moment later
+  await expect(visitor.getByText(LOGIN_READY)).toBeVisible()
   await visitor.getByRole('button', { name: 'Log out' }).click()
   await visitor.getByLabel('Email').fill(newEmail)
   await visitor.getByLabel('Password').fill(PASSWORD)
@@ -102,12 +112,12 @@ test('an administrator, a patient and a doctor use the whole application', async
   await admin.getByRole('link', { name: 'Appointments' }).last().click()
   await admin.getByRole('link', { name: 'Book an appointment' }).click()
   await admin.getByLabel('Title').fill('Second visit')
-  await admin.getByLabel('Doctor').selectOption(doctorNumber)
+  await chooseDoctor(admin, doctorNumber)
   await admin.getByLabel('Date and time').fill('2099-06-04T10:30')
   await admin.getByRole('button', { name: 'Book' }).click()
   await expect(admin.getByText('The appointment is saved.')).toBeVisible()
   await admin.getByRole('link', { name: 'Appointments' }).first().click()
-  await admin.getByLabel('Doctor').selectOption(doctorNumber)
+  await chooseDoctor(admin, doctorNumber)
   await admin.getByLabel('Status').selectOption('Scheduled')
   await admin.getByRole('button', { name: 'Search' }).click()
   await expect(admin.getByText(`for Test ${patient.lastName}`)).toHaveCount(1)
@@ -122,11 +132,14 @@ test('an administrator, a patient and a doctor use the whole application', async
   await admin.goto(`/doctors/${doctorNumber}`)
   await admin.getByRole('button', { name: 'Delete doctor' }).click()
   await expect(admin.getByRole('heading', { name: 'Doctors' })).toBeVisible()
-  await visitor.getByRole('button', { name: 'Log out' }).click()
-  await visitor.getByLabel('Email').fill(newEmail)
-  await visitor.getByLabel('Password').fill(PASSWORD)
-  await visitor.getByRole('button', { name: 'Log in' }).click()
-  await expect(visitor.getByRole('alert')).toHaveText('Invalid credentials')
+  // the login is disabled a moment later, so it can still work the first time
+  await expect(async () => {
+    await visitor.getByRole('button', { name: 'Log out' }).click({ timeout: 2000 })
+    await visitor.getByLabel('Email').fill(newEmail)
+    await visitor.getByLabel('Password').fill(PASSWORD)
+    await visitor.getByRole('button', { name: 'Log in' }).click()
+    await expect(visitor.getByText('Invalid credentials')).toBeVisible({ timeout: 2000 })
+  }).toPass({ timeout: 20_000 })
 })
 
 test('an administrator adds a login and disables it', async ({ browser }) => {

@@ -6,9 +6,9 @@ import com.pms.controller.PmsController;
 import com.pms.doctor.controller.mapper.DoctorMapper;
 import com.pms.doctor.model.Doctor;
 import com.pms.doctor.service.DoctorService;
-import com.pms.models.dto.PmsFilter;
 import com.pms.models.dto.doctor.DoctorFilter;
 import com.pms.models.dto.doctor.DoctorName;
+import com.pms.models.dto.doctor.DoctorNameFilter;
 import com.pms.models.dto.doctor.DoctorRequest;
 import com.pms.models.dto.doctor.DoctorResponse;
 import com.pms.models.validation.OnCreate;
@@ -56,7 +56,7 @@ public class DoctorController implements PmsController {
 
   @Operation(
       summary = "Register a Doctor",
-      description = "This endpoint is responsible to register a new doctor",
+      description = "Saves the doctor. The login is created a moment later: see `/v1/doctors/{id}/login`",
       security = @SecurityRequirement(name = AUTHORIZATION))
   @ApiResponses(
       value = {
@@ -329,21 +329,22 @@ public class DoctorController implements PmsController {
       summary = "Retrieve the names of the doctors",
       security = @SecurityRequirement(name = AUTHORIZATION),
       description =
-          "Sorted by last name, to choose a doctor for an appointment. It has no email or phone. "
+          "Sorted by last name, to choose a doctor for an appointment. `search` finds the ones "
+              + "whose name or speciality has every word. There is no email or phone. "
               + "For patients and administrators.")
   @ApiResponses(
       value = {
         @ApiResponse(responseCode = HTTP_STATUS_CODE_OK, description = "Return the names"),
         @ApiResponse(
             responseCode = HTTP_STATUS_CODE_BAD_REQUEST,
-            description = "The page number or page size is invalid"),
+            description = "The page number, page size or search is invalid"),
         @ApiResponse(responseCode = HTTP_STATUS_CODE_UNAUTHORIZED, description = "Unauthorized"),
         @ApiResponse(
             responseCode = HTTP_STATUS_CODE_FORBIDDEN,
             description = "Not a patient or an administrator")
       })
   @GetMapping("/names")
-  public Page<DoctorName> listNames(@Valid PmsFilter page) {
-    return service.findAllByName(page).map(doctorMapper::toDoctorName);
+  public Page<DoctorName> listNames(@Valid DoctorNameFilter filter) {
+    return service.findAllByName(filter).map(doctorMapper::toDoctorName);
   }
 }

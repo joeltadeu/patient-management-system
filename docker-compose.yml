@@ -45,6 +45,24 @@ services:
       <<: *healthcheck
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
 
+  # ── Messages ────────────────────────────────────────────────────────────────
+
+  rabbitmq:
+    <<: *service
+    container_name: pms-rabbitmq
+    image: rabbitmq:4.4.2-management-alpine
+    hostname: rabbitmq # the data belongs to a name, which would change with every container
+    ports:
+      - "127.0.0.1:15872:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: pms
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD in .env (see .env.example)}
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+
   # Flyway creates and changes the tables, then stops. A service starts after its migrations.
 
   auth-migrations:
@@ -147,10 +165,13 @@ services:
         condition: service_healthy
       auth-migrations:
         condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: docker
       JWT_SECRET: ${JWT_SECRET}
       DB_PASSWORD: ${AUTH_DB_PASSWORD}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
 
   patient:
     <<: *service
@@ -164,10 +185,13 @@ services:
         condition: service_healthy
       patient-migrations:
         condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: docker
       JWT_SECRET: ${JWT_SECRET}
       DB_PASSWORD: ${PATIENT_DB_PASSWORD}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
 
   doctor:
     <<: *service
@@ -181,10 +205,13 @@ services:
         condition: service_healthy
       doctor-migrations:
         condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: docker
       JWT_SECRET: ${JWT_SECRET}
       DB_PASSWORD: ${DOCTOR_DB_PASSWORD}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
 
   appointment:
     <<: *service
@@ -236,7 +263,6 @@ services:
       - "127.0.0.1:9190:9090"
     volumes:
       - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - ./observability/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
 
   loki:
     <<: *service
@@ -254,15 +280,34 @@ services:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: admin # local use only
       GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SERVER_ROOT_URL: http://localhost:3300 # for the links in the emails
+      # Where the alerts go. Without these in .env, they go to the mailbox of Mailpit
+      ALERT_EMAIL: ${ALERT_EMAIL:-alerts@example.com}
+      GF_SMTP_ENABLED: "true"
+      GF_SMTP_HOST: ${SMTP_HOST:-mailpit:1025}
+      GF_SMTP_USER: ${SMTP_USER:-}
+      GF_SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      GF_SMTP_FROM_ADDRESS: ${SMTP_FROM:-pms@example.com}
+      GF_SMTP_FROM_NAME: PMS alerts
     volumes:
       - ./observability/grafana/provisioning/:/etc/grafana/provisioning/
     depends_on:
       - loki
       - prometheus
       - zipkin
+      - mailpit
+
+  # Shows the emails on a page and sends nothing
+  mailpit:
+    <<: *service
+    container_name: pms-mailpit
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:8125:8025"
 
 volumes:
   mariadb-data:
+  rabbitmq-data:
 
 networks:
   pms-network:

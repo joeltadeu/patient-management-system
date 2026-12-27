@@ -16,6 +16,10 @@
 
     <dependencies>
         <dependency>
+            <groupId>com.pms</groupId>
+            <artifactId>lib-logins-pms</artifactId>
+        </dependency>
+        <dependency>
             <groupId>io.jsonwebtoken</groupId>
             <artifactId>jjwt-api</artifactId>
         </dependency>

@@ -14,10 +14,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
   boolean existsByEmailAndIdNot(String email, Long id);
 
-  /**
-   * Finds a user by their linked domain entity id and role name. Used when disabling an account
-   * after a doctor or patient is deleted.
-   */
-  @Query("SELECT u FROM User u JOIN u.roles r WHERE u.domainId = :domainId AND r.name = :roleName")
+  /** The login of a doctor or patient. Those that were disabled are left out. */
+  @Query(
+      """
+      SELECT u FROM User u JOIN u.roles r
+      WHERE u.domainId = :domainId AND r.name = :roleName AND u.enabled = true
+      """)
   Optional<User> findByDomainIdAndRoleName(Long domainId, String roleName);
 }

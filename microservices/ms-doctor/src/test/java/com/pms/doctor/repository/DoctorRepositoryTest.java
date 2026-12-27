@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 
 @DataJpaTest
@@ -30,13 +31,26 @@ class DoctorRepositoryTest {
   }
 
   @Test
-  void namesAndSpecialitiesAreSorted() {
-    assertThat(repository.findAllByOrderByLastNameAscFirstNameAsc(PageRequest.of(0, 10)))
-        .extracting(Doctor::getFirstName)
-        .containsExactly("Ann", "Bob", "Anna");
+  void specialitiesAreSorted() {
     assertThat(specialities.findAllByOrderByDescription())
         .extracting(Speciality::getDescription)
         .containsExactly("Cardiology", "Oncology");
+  }
+
+  @Test
+  void aSearchFindsEveryWordInANameOrTheSpeciality() {
+    assertThat(search(null)).containsExactly("Ann", "Bob", "Anna");
+    assertThat(search("  ")).hasSize(3);
+    assertThat(search("ANN")).containsExactly("Ann", "Anna");
+    assertThat(search("lee onco")).containsExactly("Bob");
+    assertThat(search("Dr. Ann Lee, Cardiology")).containsExactly("Ann");
+    assertThat(search("lee nobody")).isEmpty();
+    assertThat(search("' OR 1=1")).isEmpty();
+  }
+
+  private List<String> search(String text) {
+    var byName = PageRequest.of(0, 10, Sort.by("lastName", "firstName"));
+    return repository.findAll(DoctorSearch.matching(text), byName).map(Doctor::getFirstName).toList();
   }
 
   @Test

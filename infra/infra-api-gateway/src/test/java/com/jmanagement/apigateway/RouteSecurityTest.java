@@ -2,7 +2,6 @@ package com.jmanagement.apigateway;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -36,6 +35,8 @@ class RouteSecurityTest {
         "/v1/doctors",
         "/v1/patients",
         "/v1/patients/1",
+        "/v1/patients/1/login",
+        "/v1/doctors/1/login",
         "/v1/patients/1/appointments",
         "/v1/appointments",
         "/v1/doctors/names",
@@ -61,14 +62,12 @@ class RouteSecurityTest {
         .andExpect(status().isForbidden());
   }
 
-  /** Services call these paths of each other. From outside they do not exist, not even for admins. */
+  /** Services call this path of each other. From outside it does not exist, not even for admins. */
   @Test
-  void internalPathsHaveNoRoute() throws Exception {
+  void internalPathHasNoRoute() throws Exception {
     var admin = "Bearer " + token(secret, "ROLE_HEALTHCARE_ADMIN");
 
     mvc.perform(get("/v1/patients/1/name").header("Authorization", admin))
-        .andExpect(status().isNotFound());
-    mvc.perform(put("/v1/users/domain/1/email").header("Authorization", admin))
         .andExpect(status().isNotFound());
   }
 

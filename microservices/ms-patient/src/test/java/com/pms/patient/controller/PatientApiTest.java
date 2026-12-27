@@ -1,5 +1,7 @@
 package com.pms.patient.controller;
 
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.doThrow;
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -15,6 +17,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.pms.exception.ConflictException;
+import com.pms.models.dto.auth.LoginStatusResponse;
+import com.pms.models.dto.auth.LoginState;
+import com.pms.login.outbox.LoginOutbox;
 import com.pms.exception.NotFoundException;
 import com.pms.patient.config.SecurityConfig;
 import com.pms.patient.controller.mapper.PatientMapper;
@@ -38,7 +44,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 /** HTTP contract and access rules, with the real security configuration. */
-@WebMvcTest(PatientController.class)
+@WebMvcTest({PatientController.class, PatientLoginController.class})
 @ImportAutoConfiguration(AopAutoConfiguration.class) // class proxies, as in the running service
 @Import({SecurityConfig.class, PatientMapper.class})
 class PatientApiTest {
@@ -53,6 +59,7 @@ class PatientApiTest {
 
   @Autowired private MockMvc mvc;
   @MockitoBean private PatientService service;
+  @MockitoBean private LoginOutbox logins;
 
   @Test
   void doctorsSeeTheNameOfAPatientAndNothingElse() throws Exception {
@@ -69,6 +76,37 @@ class PatientApiTest {
     mvc.perform(get(URL + "/7/name").with(as("ROLE_PATIENT", 8L)))
         .andExpect(status().isForbidden());
     mvc.perform(get(URL + "/7/name")).andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void theOwnerAndAdminsSeeTheStateOfTheLogin() throws Exception {
+    when(logins.status(7L)).thenReturn(new LoginStatusResponse(LoginState.FAILED, "taken"));
+
+    mvc.perform(get(URL + "/7/login").with(as("ROLE_PATIENT", 7L)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("FAILED"))
+        .andExpect(jsonPath("$.error").value("taken"));
+    mvc.perform(get(URL + "/7/login").with(ADMIN)).andExpect(status().isOk());
+    mvc.perform(get(URL + "/8/login").with(as("ROLE_PATIENT", 7L)))
+        .andExpect(status().isForbidden());
+    mvc.perform(get(URL + "/7/login").with(as("ROLE_DOCTOR", 7L)))
+        .andExpect(status().isForbidden());
+    mvc.perform(get(URL + "/7/login")).andExpect(status().isUnauthorized());
+    when(service.findById(9L)).thenThrow(new NotFoundException("missing"));
+    mvc.perform(get(URL + "/9/login").with(ADMIN)).andExpect(status().isNotFound());
+  }
+
+  @Test
+  void onlyAdminsTryAFailedLoginAgain() throws Exception {
+    mvc.perform(post(URL + "/7/login/retry").with(as("ROLE_PATIENT", 7L)))
+        .andExpect(status().isForbidden());
+    mvc.perform(post(URL + "/7/login/retry")).andExpect(status().isUnauthorized());
+    verifyNoInteractions(logins);
+
+    mvc.perform(post(URL + "/7/login/retry").with(ADMIN)).andExpect(status().isAccepted());
+    verify(logins).retry(7L);
+    doThrow(new ConflictException("nothing failed")).when(logins).retry(7L);
+    mvc.perform(post(URL + "/7/login/retry").with(ADMIN)).andExpect(status().isConflict());
   }
 
   @Test

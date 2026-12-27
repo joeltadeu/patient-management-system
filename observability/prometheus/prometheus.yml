@@ -5,9 +5,6 @@ global:
   external_labels:
     monitor: 'pms-monitor'
 
-rule_files:
-  - /etc/prometheus/alerts.yml
-
 scrape_configs:
 
   - job_name: 'gateway'
@@ -51,3 +48,11 @@ scrape_configs:
     scrape_interval: 5s
     static_configs:
       - targets: ['config-server:8888']
+
+  - job_name: 'rabbitmq'
+    # how many messages are in each queue
+    metrics_path: '/metrics/detailed'
+    params:
+      family: ['queue_coarse_metrics']
+    static_configs:
+      - targets: ['rabbitmq:15692']

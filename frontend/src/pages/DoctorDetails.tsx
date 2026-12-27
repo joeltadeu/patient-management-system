@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { createDoctor, deleteDoctor, getDoctor, updateDoctor } from '../api/doctors'
+import { createDoctor, deleteDoctor, getDoctor, getDoctorLogin, retryDoctorLogin, updateDoctor } from '../api/doctors'
 import type { Doctor, DoctorInput } from '../api/types'
 import { DeleteButton } from '../components/DeleteButton'
 import { Field } from '../components/Field'
 import { Form } from '../components/Form'
 import type { FormValues } from '../components/Form'
 import { Loaded } from '../components/Loaded'
+import { LoginStatus } from '../components/LoginStatus'
 import { Notice } from '../components/Notice'
 import { PersonFields } from '../components/PersonFields'
 import { SpecialitySelect } from '../components/SpecialitySelect'
@@ -53,8 +54,14 @@ export function DoctorDetails({ id, admin = false }: { id: number; admin?: boole
         {(doctor, reload) => (
           <>
             <h1>{fullName(doctor)}</h1>
-            {created && !saved && <Notice good>The doctor is added and can log in.</Notice>}
+            {created && !saved && <Notice good>The doctor is added.</Notice>}
             {saved && <Notice good>The details are saved.</Notice>}
+            <LoginStatus
+              loadKey={`login of doctor ${id} ${saved}`}
+              load={() => getDoctorLogin(id)}
+              retry={admin ? () => retryDoctorLogin(id) : undefined}
+              changed={created || saved}
+            />
             <DoctorForm
               doctor={doctor}
               submit="Save"

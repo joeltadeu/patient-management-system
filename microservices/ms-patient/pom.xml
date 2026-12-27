@@ -14,6 +14,13 @@
     <artifactId>patient-service</artifactId>
     <description>Patient Service</description>
 
+    <dependencies>
+        <dependency>
+            <groupId>com.pms</groupId>
+            <artifactId>lib-logins-pms</artifactId>
+        </dependency>
+    </dependencies>
+
     <build>
         <finalName>patient-service</finalName>
         <plugins>

@@ -30,6 +30,9 @@ export type Patient = {
 export type PatientInput = Omit<Patient, 'id'> & { initialPassword?: string }
 export type PatientFilters = { firstName?: string; lastName?: string; email?: string }
 
+/** The login follows the person a moment later. `error` says why it failed. */
+export type LoginStatus = { status: 'UP_TO_DATE' | 'PENDING' | 'FAILED'; error?: string }
+
 export type AppointmentStatus = 'SCHEDULED' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED' | 'PENDING'
 
 /** When the doctor or patient service is down, only `doctorId` or `patientId` comes, not the person. */

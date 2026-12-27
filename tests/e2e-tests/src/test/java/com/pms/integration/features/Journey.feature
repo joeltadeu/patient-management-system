@@ -13,9 +13,11 @@ Feature: What a patient and a doctor can do with their own login
   Scenario: A patient finds a doctor by name, without contact details
     Given path 'v1/doctors/names'
     And param pageSize = 100
+    And param search = doctor.lastName + ' ' + doctor.firstName
     And header Authorization = patientAuth
     When method GET
     Then status 200
+    And match response.content[*].id contains doctor.id
     And match each response.content == { id: '#number', firstName: '#string', lastName: '#string', title: '#string', speciality: '#string' }
 
     Given path 'v1/doctors'
@@ -113,12 +115,36 @@ Feature: What a patient and a doctor can do with their own login
     * def person = call read('PatientSteps.feature@CreatePatient')
     * def newEmail = 'new.' + person.response.email
     * call read('PatientSteps.feature@UpdatePatient') ({ id: person.response.id, firstName: 'New', lastName: 'Email', email: newEmail })
+    * call read('JourneySteps.feature@LoginSettles') ({ path: 'v1/patients/' + person.response.id, expected: 'UP_TO_DATE' })
     * call read('JourneySteps.feature@LogIn') ({ email: newEmail, password: person.req.initialPassword })
     Given path 'v1/auth/login'
     And request { email: '#(person.response.email)', password: '#(person.req.initialPassword)' }
     When method POST
     Then status 401
     * call read('PatientSteps.feature@DeletePatient') ({ id: person.response.id })
+
+  Scenario: A login with a taken email fails, works once it is corrected, and frees its email in the end
+    # a patient with the email of the doctor: two services, so only the login finds out
+    * def person = call read('PatientSteps.feature@CreatePatientWithParams') ({ firstName: 'Same', lastName: 'Email', email: doctor.email })
+    * def id = person.response.id
+    * def path = 'v1/patients/' + id
+    * def failed = call read('JourneySteps.feature@LoginSettles') ({ path: path, expected: 'FAILED' })
+    * match failed.response.error contains doctor.email
+
+    Given path path, 'login/retry'
+    And header Authorization = patientAuth
+    When method POST
+    Then status 403
+
+    * def email = 'corrected.' + java.util.UUID.randomUUID() + '@example.com'
+    * call read('PatientSteps.feature@UpdatePatient') ({ id: id, firstName: 'New', lastName: 'Email', email: email })
+    * call read('JourneySteps.feature@LoginSettles') ({ path: path, expected: 'UP_TO_DATE' })
+    * call read('JourneySteps.feature@LogIn') ({ email: email, password: person.req.initialPassword })
+
+    * call read('PatientSteps.feature@DeletePatient') ({ id: id })
+    * def next = call read('PatientSteps.feature@CreatePatientWithParams') ({ firstName: 'Next', lastName: 'Person', email: email })
+    * call read('JourneySteps.feature@LoginSettles') ({ path: 'v1/patients/' + next.response.id, expected: 'UP_TO_DATE' })
+    * call read('PatientSteps.feature@DeletePatient') ({ id: next.response.id })
 
   Scenario: After five wrong passwords the login has to wait
     * def email = 'nobody.' + java.util.UUID.randomUUID() + '@example.com'

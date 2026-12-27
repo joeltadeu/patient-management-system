@@ -14,6 +14,13 @@
     <artifactId>doctor-service</artifactId>
     <description>Doctor Service</description>
 
+    <dependencies>
+        <dependency>
+            <groupId>com.pms</groupId>
+            <artifactId>lib-logins-pms</artifactId>
+        </dependency>
+    </dependencies>
+
     <build>
         <finalName>doctor-service</finalName>
         <plugins>

@@ -1,6 +1,5 @@
 package com.pms.doctor.config;
 
-import com.pms.security.FeignJwtInterceptor;
 import com.pms.security.JwtAuthenticationFilter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -29,15 +28,6 @@ public class SecurityConfig {
   public JwtAuthenticationFilter jwtAuthenticationFilter(
       @Value("${pms.jwt.secret}") String secret) {
     return new JwtAuthenticationFilter(secret);
-  }
-
-  /**
-   * Propagates the inbound admin JWT to the outbound AuthClient Feign call so ms-auth can verify
-   * the caller has HEALTHCARE_ADMIN role.
-   */
-  @Bean
-  public FeignJwtInterceptor feignJwtInterceptor() {
-    return new FeignJwtInterceptor();
   }
 
   @Bean
@@ -75,6 +65,12 @@ public class SecurityConfig {
                     // Create doctor: admin only
                     .requestMatchers(HttpMethod.POST, "/v1/doctors")
                     .hasRole("HEALTHCARE_ADMIN")
+                    // Ask for a failed login change again: admin only
+                    .requestMatchers(HttpMethod.POST, "/v1/doctors/{id}/login/retry")
+                    .hasRole("HEALTHCARE_ADMIN")
+                    // State of the own login: doctor or admin
+                    .requestMatchers(HttpMethod.GET, "/v1/doctors/{id}/login")
+                    .hasAnyRole("DOCTOR", "HEALTHCARE_ADMIN")
                     // Delete doctor: admin only
                     .requestMatchers(HttpMethod.DELETE, "/v1/doctors/{id}")
                     .hasRole("HEALTHCARE_ADMIN")

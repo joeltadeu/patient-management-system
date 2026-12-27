@@ -36,6 +36,7 @@
     <modules>
         <module>libs/lib-commons-pms</module>
         <module>libs/lib-models-pms</module>
+        <module>libs/lib-logins-pms</module>
         <module>databases/microservices</module>
         <module>microservices</module>
         <module>infra/infra-config-server</module>
@@ -62,6 +63,11 @@
             <dependency>
                 <groupId>com.pms</groupId>
                 <artifactId>lib-commons-pms</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.pms</groupId>
+                <artifactId>lib-logins-pms</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
