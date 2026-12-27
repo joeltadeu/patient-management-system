@@ -91,7 +91,7 @@ public class AppointmentService {
     appointment.setPatientId(patient.getId());
     appointment.setCreatedAt(LocalDateTime.now());
     appointment.setStatus(AppointmentStatus.SCHEDULED);
-    return scheduler.schedule(doctor.getId(), start, () -> appointment);
+    return scheduler.schedule(doctor.getId(), patient.getId(), start, () -> appointment);
   }
 
   public Appointment update(Long id, Long patientId, AppointmentRequest request) {
@@ -100,6 +100,7 @@ public class AppointmentService {
 
     return scheduler.schedule(
         doctor.getId(),
+        patient.getId(),
         request.getStartTime(),
         () -> {
           var appointment = findById(id, patient.getId());

@@ -13,6 +13,8 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
+import java.util.function.IntConsumer;
+import java.util.function.IntFunction;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -29,6 +31,8 @@ import org.springframework.transaction.annotation.Transactional;
 class AppointmentSchedulerTest {
 
   private static final Long DOCTOR = 2L;
+  private static final Long PATIENT = 1L;
+  private static final Long OTHER_PATIENT = 9L;
   private static final LocalDateTime TEN = LocalDateTime.of(2099, 1, 1, 10, 0);
 
   @Autowired private AppointmentScheduler scheduler;
@@ -61,16 +65,36 @@ class AppointmentSchedulerTest {
     // right before, right after, and another doctor
     book(DOCTOR, TEN.minusHours(1));
     book(DOCTOR, TEN.plusHours(1));
-    book(3L, TEN);
+    book(3L, OTHER_PATIENT, TEN);
     assertThat(repository.count()).isEqualTo(4);
   }
 
   @Test
-  void ofManyWhoBookTogetherOneSucceeds() throws Exception {
-    Callable<Boolean> attempt =
-        () -> {
+  void aPatientIsNeverBookedWithTwoDoctorsAtOnce() {
+    book(DOCTOR, TEN);
+
+    assertThatThrownBy(() -> book(3L, PATIENT, TEN.plusMinutes(59)))
+        .isInstanceOf(ConflictException.class)
+        .hasMessageContaining("The patient already has");
+    book(3L, PATIENT, TEN.plusHours(1)); // right after
+    assertThat(repository.count()).isEqualTo(2);
+  }
+
+  @Test
+  void ofManyWhoBookOneDoctorTogetherOneSucceeds() throws Exception {
+    assertOneSucceeds(i -> book(DOCTOR, 100L + i, TEN));
+  }
+
+  @Test
+  void ofManyDoctorsBookedTogetherForOnePatientOneSucceeds() throws Exception {
+    assertOneSucceeds(i -> book(100L + i, PATIENT, TEN));
+  }
+
+  private void assertOneSucceeds(IntConsumer booking) throws Exception {
+    IntFunction<Callable<Boolean>> attempt =
+        i -> () -> {
           try {
-            book(DOCTOR, TEN);
+            booking.accept(i);
             return true;
           } catch (ConflictException e) {
             return false;
@@ -79,7 +103,7 @@ class AppointmentSchedulerTest {
 
     int booked = 0;
     try (var threads = Executors.newFixedThreadPool(8)) {
-      for (var result : threads.invokeAll(IntStream.range(0, 8).mapToObj(i -> attempt).toList())) {
+      for (var result : threads.invokeAll(IntStream.range(0, 8).mapToObj(attempt).toList())) {
         booked += result.get() ? 1 : 0;
       }
     }
@@ -101,7 +125,7 @@ class AppointmentSchedulerTest {
   void anAppointmentDoesNotStandInItsOwnWay() {
     var saved = book(DOCTOR, TEN);
 
-    var moved = scheduler.schedule(DOCTOR, TEN.plusMinutes(30), () -> saved);
+    var moved = scheduler.schedule(DOCTOR, PATIENT, TEN.plusMinutes(30), () -> saved);
 
     assertThat(moved.getStartTime()).isEqualTo(TEN.plusMinutes(30));
   }
@@ -119,27 +143,32 @@ class AppointmentSchedulerTest {
   void anOldAppointmentCanBeCorrectedButNotMovedWithinThePast() {
     var yesterday =
         LocalDateTime.now(properties.getTimeZone()).minusDays(1).truncatedTo(ChronoUnit.SECONDS);
-    var old = appointment();
+    var old = appointment(PATIENT);
     old.setStartTime(yesterday);
     old.setEndTime(yesterday.plusHours(1));
     old.setDoctorId(DOCTOR);
     var saved = repository.save(old);
 
-    assertThat(scheduler.schedule(DOCTOR, yesterday, () -> saved).getStartTime())
+    assertThat(scheduler.schedule(DOCTOR, PATIENT, yesterday, () -> saved).getStartTime())
         .isEqualTo(yesterday);
-    assertThatThrownBy(() -> scheduler.schedule(DOCTOR, yesterday.plusHours(2), () -> saved))
+    assertThatThrownBy(() -> scheduler.schedule(DOCTOR, PATIENT, yesterday.plusHours(2), () -> saved))
         .isInstanceOf(BadRequestException.class);
   }
 
   private void assertTaken(LocalDateTime start) {
-    assertThatThrownBy(() -> book(DOCTOR, start)).isInstanceOf(ConflictException.class);
+    assertThatThrownBy(() -> book(DOCTOR, start)).isInstanceOf(ConflictException.class)
+        .hasMessageContaining("The doctor already has");
   }
 
   private Appointment book(Long doctorId, LocalDateTime start) {
-    return scheduler.schedule(doctorId, start, AppointmentSchedulerTest::appointment);
+    return book(doctorId, PATIENT, start);
   }
 
-  private static Appointment appointment() {
-    return Appointment.builder().patientId(1L).status(AppointmentStatus.SCHEDULED).build();
+  private Appointment book(Long doctorId, Long patientId, LocalDateTime start) {
+    return scheduler.schedule(doctorId, patientId, start, () -> appointment(patientId));
+  }
+
+  private static Appointment appointment(Long patientId) {
+    return Appointment.builder().patientId(patientId).status(AppointmentStatus.SCHEDULED).build();
   }
 }

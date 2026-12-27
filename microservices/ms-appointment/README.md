@@ -38,7 +38,7 @@ Every request needs a JWT (`Authorization: Bearer <token>`). Patients work with 
 | GET    | `/v1/doctors/{doctorId}/appointments`               | List the doctor's appointments (that doctor)       |
 | GET    | `/v1/appointments`                                  | List all appointments (administrators)             |
 
-Changing an appointment that is no longer `SCHEDULED` returns `409 Conflict`, and so does a time when the doctor already has an appointment. A start in the past returns `400`. When the doctor or patient service is down, reads return only their ids and writes return `503`.
+Changing an appointment that is no longer `SCHEDULED` returns `409 Conflict`, and so does a time when the doctor or the patient already has an appointment. A start in the past returns `400`. When the doctor or patient service is down, reads return only their ids and writes return `503`.
 
 ### Create New Appointment
 - **Endpoint:** `POST /v1/patients/{patientId}/appointments`

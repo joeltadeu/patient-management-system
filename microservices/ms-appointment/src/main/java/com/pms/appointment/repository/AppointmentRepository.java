@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 /** Database access for appointments. */
@@ -13,13 +14,14 @@ import java.util.Optional;
 public interface AppointmentRepository extends JpaRepository<Appointment,Long>, AppointmentRepositoryCustom {
     Optional<Appointment> findByIdAndPatientId(Long id, Long patientId);
 
-    /** Whether the doctor has an appointment in this time, other than the given one. */
+    /** What the doctor or the patient already has in this time, other than the given appointment. */
     @Query("""
-            SELECT COUNT(a) > 0 FROM Appointment a
-            WHERE a.doctorId = :doctorId
+            SELECT a FROM Appointment a
+            WHERE (a.doctorId = :doctorId OR a.patientId = :patientId)
               AND a.status <> com.pms.models.dto.appointment.AppointmentStatus.CANCELLED
               AND a.startTime < :end AND a.endTime > :start
               AND (:exceptId IS NULL OR a.id <> :exceptId)
             """)
-    boolean isBusy(Long doctorId, LocalDateTime start, LocalDateTime end, Long exceptId);
+    List<Appointment> findOverlapping(
+            Long doctorId, Long patientId, LocalDateTime start, LocalDateTime end, Long exceptId);
 }

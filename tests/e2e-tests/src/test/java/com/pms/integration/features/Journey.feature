@@ -65,6 +65,24 @@ Feature: What a patient and a doctor can do with their own login
     When method GET
     Then status 403
 
+  Scenario: A patient is not booked with two doctors at once
+    * def other = call read('DoctorSteps.feature@CreateDoctor')
+    * appointment.startTime = '2099-07-02T10:00:00'
+    Given path 'v1/patients', patient.id, 'appointments'
+    And header Authorization = patientAuth
+    And request appointment
+    When method POST
+    Then status 201
+
+    * appointment.doctorId = other.response.id
+    * appointment.startTime = '2099-07-02T10:10:00'
+    Given path 'v1/patients', patient.id, 'appointments'
+    And header Authorization = patientAuth
+    And request appointment
+    When method POST
+    Then status 409
+    And match response.description contains 'patient already has'
+
   Scenario: An appointment cannot be in the past
     * appointment.startTime = '2020-01-01T10:00:00'
     Given path 'v1/patients', patient.id, 'appointments'

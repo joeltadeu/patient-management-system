@@ -14,6 +14,7 @@ import com.pms.appointment.controller.mapper.AppointmentMapper;
 import com.pms.appointment.model.Appointment;
 import com.pms.appointment.repository.AppointmentRepository;
 import com.pms.appointment.repository.DoctorScheduleRepository;
+import com.pms.appointment.repository.PatientScheduleRepository;
 import com.pms.exception.ConflictException;
 import com.pms.exception.NotFoundException;
 import com.pms.exception.ServiceUnavailableException;
@@ -41,7 +42,8 @@ class AppointmentServiceTest {
 
   @Mock private AppointmentRepository repository;
   @Mock private ResilienceClient client;
-  @Mock private DoctorScheduleRepository schedules;
+  @Mock private DoctorScheduleRepository doctorSchedules;
+  @Mock private PatientScheduleRepository patientSchedules;
 
   private final AppointmentProperties properties = new AppointmentProperties();
   private AppointmentService service;
@@ -53,7 +55,8 @@ class AppointmentServiceTest {
             repository,
             new AppointmentMapper(),
             client,
-            new AppointmentScheduler(repository, schedules, properties));
+            new AppointmentScheduler(
+                repository, doctorSchedules, patientSchedules, properties));
   }
 
   @Test

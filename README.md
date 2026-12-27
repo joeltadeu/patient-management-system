@@ -281,7 +281,7 @@ All paths go through the gateway, `http://localhost:9194`. Send the token as `Au
 | POST | `/v1/patients/{patientId}/appointments/{id}/cancel` | Cancel an appointment | that patient |
 | DELETE | `/v1/patients/{patientId}/appointments/{id}` | Delete an appointment | administrators |
 
-Lists take `pageNumber`, starting at 0, and `pageSize`, at most 100. An appointment cannot start in the past, and a doctor has one appointment at a time.
+Lists take `pageNumber`, starting at 0, and `pageSize`, at most 100. An appointment cannot start in the past, and a doctor or a patient has one appointment at a time.
 
 ### Example
 
@@ -300,7 +300,7 @@ curl http://localhost:9194/v1/patients/1/appointments -H "Authorization: Bearer 
 | 401 | No token, a token that has expired (after 15 minutes), or a wrong password |
 | 403 | The account may not do this |
 | 404 | The record does not exist |
-| 409 | The appointment is not in the `SCHEDULED` state, or the doctor is busy at that time |
+| 409 | The appointment is not in the `SCHEDULED` state, or the doctor or patient is busy at that time |
 | 429 | Five wrong passwords for one email. Wait 15 minutes |
 | 503 | A service that is needed is not running |
 
@@ -428,7 +428,7 @@ They run without Docker, with an in-memory H2 database and the real security rul
 
 ### 🔗 End-to-end tests
 
-24 [Karate](https://github.com/karatelabs/karate) scenarios call the running system through the gateway:
+25 [Karate](https://github.com/karatelabs/karate) scenarios call the running system through the gateway:
 
 ```bash
 ./mvnw -pl tests/e2e-tests test -De2e
@@ -477,7 +477,6 @@ export JWT_SECRET=$(grep '^JWT_SECRET=' .env | cut -d= -f2)
 
 ## ⚠️ Known Limits
 
-- A doctor has one appointment at a time, but a patient can book two doctors for the same time.
 - The email of a deleted doctor or patient stays reserved, so nobody can use it for a new login.
 - The list to choose a doctor from shows the first 100 names.
 - Alerts are shown in Prometheus only. Nobody gets a message.
