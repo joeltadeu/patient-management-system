@@ -22,6 +22,10 @@ services:
   zipkin:
     image: openzipkin/zipkin:3.6.1
     container_name: zipkin
+    environment:
+      # the image starts with 64 MB, which runs out after a few thousand requests
+      - JAVA_OPTS=-Xms64m -Xmx512m
+      - MEM_MAX_SPANS=100000
     ports:
       - "9411:9411"
     networks:
@@ -178,6 +182,19 @@ services:
     environment:
       - SPRING_PROFILES_ACTIVE=docker
       - JWT_SECRET=${JWT_SECRET:?set JWT_SECRET in .env (see .env.example)}
+    networks:
+      - pms-network
+
+  # ── Front end ───────────────────────────────────────────────────────────────
+
+  frontend:
+    image: pms/frontend
+    container_name: pms-frontend
+    build: ./frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - gateway
     networks:
       - pms-network
 
