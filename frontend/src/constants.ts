@@ -29,28 +29,6 @@ export const APPOINTMENT_TYPES: Record<string, string> = {
   POS_OPERATIVE_CHECKUP: 'Post-operative check-up',
 }
 
-// shortcut: the ids of V001.2__Populate_Table_speciality.sql, load them when the doctor service lists specialities
-export const SPECIALITIES = [
-  'Primary Care',
-  'Internal Medicine',
-  'Pediatrics',
-  'Geriatrics',
-  'Cardiology',
-  'Dermatology',
-  'Endocrinology',
-  'Gastroenterology',
-  'Hematology',
-  'Oncology',
-  'Nephrology',
-  'Pulmonology',
-  'Rheumatology',
-  'Neurology',
-  'Obstetrics & Gynecology',
-  'Ophthalmology',
-  'Psychiatry',
-  'Urology',
-].map((name, index) => ({ id: index + 1, name }))
-
 // the same rule as CreateUserRequest in lib-models-pms
 export const PASSWORD_PATTERN = '(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]{8,}'
 export const PASSWORD_HINT = 'At least 8 characters, with a capital letter, a number and one of @$!%*?&'

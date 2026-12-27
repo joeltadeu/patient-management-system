@@ -1,7 +1,6 @@
 import { useNavigate, useParams } from 'react-router'
 import { createAppointment, getAppointment, updateAppointment } from '../api/appointments'
 import type { Appointment, AppointmentInput } from '../api/types'
-import { DoctorNumber } from '../components/DoctorNumber'
 import { DoctorSelect } from '../components/DoctorSelect'
 import { Field } from '../components/Field'
 import { Form } from '../components/Form'
@@ -10,7 +9,6 @@ import { Loaded } from '../components/Loaded'
 import { Options } from '../components/Options'
 import { APPOINTMENT_TYPES } from '../constants'
 import { doctorName, localNow } from '../format'
-import { useSession } from '../session/SessionProvider'
 
 const toInput = ({ doctorId, startTime, type, title, description }: FormValues): AppointmentInput => ({
   doctorId: Number(doctorId),
@@ -57,9 +55,7 @@ type FieldsProps = {
 
 function Fields({ appointment, submit, save }: FieldsProps) {
   const { patientId } = useParams()
-  const { session } = useSession()
   const navigate = useNavigate()
-  const DoctorField = session?.role === 'ROLE_HEALTHCARE_ADMIN' ? DoctorSelect : DoctorNumber
   const doctorId = appointment?.doctor?.id ?? appointment?.doctorId
 
   return (
@@ -73,7 +69,7 @@ function Fields({ appointment, submit, save }: FieldsProps) {
       <Field label="Title">
         <input name="title" defaultValue={appointment?.title} maxLength={100} required />
       </Field>
-      <DoctorField chosen={appointment && doctorId ? { id: doctorId, name: doctorName(appointment) } : undefined} />
+      <DoctorSelect chosen={appointment && doctorId ? { id: doctorId, name: doctorName(appointment) } : undefined} />
       <div className="columns">
         <Field label="Date and time">
           <input

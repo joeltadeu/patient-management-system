@@ -5,6 +5,7 @@ const unique = Date.now()
 const PASSWORD = 'Browser@1234!'
 const doctor = { lastName: `Doctor${unique}`, email: `doctor-${unique}@example.com` }
 const patient = { lastName: `Patient${unique}`, email: `patient-${unique}@example.com` }
+const newEmail = `new-${patient.email}`
 
 async function logIn(browser: Browser, email: string, password: string) {
   const page = await (await browser.newContext()).newPage()
@@ -55,8 +56,7 @@ test('an administrator, a patient and a doctor use the whole application', async
   await expect(visitor.getByText('No appointments found.')).toBeVisible()
   await visitor.getByRole('link', { name: 'Book an appointment' }).click()
   await visitor.getByLabel('Title').fill('Knee pain')
-  await visitor.getByLabel(/^Doctor number/).fill(doctorNumber)
-  await expect(visitor.getByText(`Dr. Test ${doctor.lastName}, Cardiology`)).toBeVisible()
+  await visitor.getByLabel('Doctor').selectOption(`Dr. Test ${doctor.lastName}, Cardiology`)
   await visitor.getByLabel('Date and time').fill('2099-05-04T10:30')
   await visitor.getByRole('button', { name: 'Book' }).click()
   await expect(visitor.getByText('The appointment is saved.')).toBeVisible()
@@ -66,6 +66,11 @@ test('an administrator, a patient and a doctor use the whole application', async
   await visitor.getByRole('button', { name: 'Save' }).click()
   await expect(visitor.getByText('Follow-up')).toBeVisible()
 
+  // the doctor sees who comes
+  const physician = await logIn(browser, doctor.email, PASSWORD)
+  await expect(physician.getByRole('heading', { name: 'Knee pain' })).toBeVisible()
+  await expect(physician.getByText(`Follow-up for Test ${patient.lastName}`)).toBeVisible()
+
   await visitor.getByRole('button', { name: 'Cancel appointment' }).click()
   await visitor.getByLabel('Why is it cancelled?').fill('I feel better')
   await visitor.getByRole('button', { name: 'Confirm the cancellation' }).click()
@@ -73,11 +78,19 @@ test('an administrator, a patient and a doctor use the whole application', async
 
   await visitor.getByRole('link', { name: 'My details' }).click()
   await visitor.getByLabel('Address').fill('2 Main Street, Dublin')
+  await visitor.getByLabel(/^Email/).fill(newEmail)
   await visitor.getByRole('button', { name: 'Save' }).click()
   await expect(visitor.getByText('The details are saved.')).toBeVisible()
 
-  // the new doctor sees and changes only their own details
-  const physician = await logIn(browser, doctor.email, PASSWORD)
+  // the new email is also the login
+  await visitor.getByRole('button', { name: 'Log out' }).click()
+  await visitor.getByLabel('Email').fill(newEmail)
+  await visitor.getByLabel('Password').fill(PASSWORD)
+  await visitor.getByRole('button', { name: 'Log in' }).click()
+  await expect(visitor.getByText(newEmail)).toBeVisible()
+
+  // the doctor changes only their own details
+  await physician.getByRole('link', { name: 'My details' }).click()
   await expect(physician.getByRole('heading', { name: `Dr. Test ${doctor.lastName}` })).toBeVisible()
   await physician.getByLabel('Phone').fill('01 555 0199')
   await physician.getByRole('button', { name: 'Save' }).click()
@@ -94,7 +107,7 @@ test('an administrator, a patient and a doctor use the whole application', async
   await admin.getByRole('button', { name: 'Book' }).click()
   await expect(admin.getByText('The appointment is saved.')).toBeVisible()
   await admin.getByRole('link', { name: 'Appointments' }).first().click()
-  await admin.getByLabel('Doctor number').fill(doctorNumber)
+  await admin.getByLabel('Doctor').selectOption(doctorNumber)
   await admin.getByLabel('Status').selectOption('Scheduled')
   await admin.getByRole('button', { name: 'Search' }).click()
   await expect(admin.getByText(`for Test ${patient.lastName}`)).toHaveCount(1)
@@ -110,7 +123,7 @@ test('an administrator, a patient and a doctor use the whole application', async
   await admin.getByRole('button', { name: 'Delete doctor' }).click()
   await expect(admin.getByRole('heading', { name: 'Doctors' })).toBeVisible()
   await visitor.getByRole('button', { name: 'Log out' }).click()
-  await visitor.getByLabel('Email').fill(patient.email)
+  await visitor.getByLabel('Email').fill(newEmail)
   await visitor.getByLabel('Password').fill(PASSWORD)
   await visitor.getByRole('button', { name: 'Log in' }).click()
   await expect(visitor.getByRole('alert')).toHaveText('Invalid credentials')

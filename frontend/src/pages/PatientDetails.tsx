@@ -10,6 +10,7 @@ import { Loaded } from '../components/Loaded'
 import { Notice } from '../components/Notice'
 import { PersonFields } from '../components/PersonFields'
 import { fullName, localNow } from '../format'
+import { useSession } from '../session/SessionProvider'
 
 const toInput = (values: FormValues) => values as unknown as PatientInput
 
@@ -37,6 +38,7 @@ export function PatientDetails({ id, admin = false }: { id: number; admin?: bool
   const created = useLocation().state?.created
   const navigate = useNavigate()
   const [saved, setSaved] = useState(false)
+  const { setEmail } = useSession()
 
   return (
     <main className="page wide">
@@ -64,6 +66,7 @@ export function PatientDetails({ id, admin = false }: { id: number; admin?: bool
               save={async (values) => {
                 setSaved(false)
                 await updatePatient(id, toInput(values))
+                if (!admin) setEmail(values.email) // it is also their login
                 setSaved(true)
                 reload()
               }}

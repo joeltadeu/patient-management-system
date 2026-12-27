@@ -10,6 +10,10 @@ export const listAllAppointments = (filters: AppointmentFilters & Paging) =>
 export const listAppointments = (patientId: number, filters: AppointmentFilters & Paging) =>
   api<Page<Appointment>>(`${ofPatient(patientId)}?${query(filters)}`)
 
+/** The appointments of a doctor, with only the name of each patient. */
+export const listDoctorAppointments = (doctorId: number, filters: AppointmentFilters & Paging) =>
+  api<Page<Appointment>>(`/v1/doctors/${doctorId}/appointments?${query(filters)}`)
+
 export const getAppointment = (patientId: number, id: number) => api<Appointment>(`${ofPatient(patientId)}/${id}`)
 
 export const createAppointment = (patientId: number, body: AppointmentInput) =>

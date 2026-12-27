@@ -24,9 +24,9 @@ export function App() {
       <Header />
       <Routes>
         <Route path="/login" element={<Login />} />
-        <Route path="/" element={<Everyone><Start /></Everyone>} />
+        <Route path="/" element={<Everyone><Navigate to="/appointments" replace /></Everyone>} />
         <Route path="/profile" element={<Owner><Profile /></Owner>} />
-        <Route path="/appointments" element={<Booker><MyAppointments /></Booker>} />
+        <Route path="/appointments" element={<Everyone><MyAppointments /></Everyone>} />
         <Route path="/patients/:patientId/appointments" element={<Admin><PatientAppointments /></Admin>} />
         <Route path="/patients/:patientId/appointments/new" element={<Booker><AppointmentForm key="new" /></Booker>} />
         <Route path="/patients/:patientId/appointments/:id" element={<Booker><AppointmentDetails /></Booker>} />
@@ -66,12 +66,6 @@ const Booker = ({ children }: Children) => (
 )
 const Owner = ({ children }: Children) => <Private roles={['ROLE_DOCTOR', 'ROLE_PATIENT']}>{children}</Private>
 
-/** Doctors cannot read appointments, so they start at their own details. */
-function Start() {
-  const { session } = useSession()
-  return <Navigate to={session?.role === 'ROLE_DOCTOR' ? '/profile' : '/appointments'} replace />
-}
-
 function Profile() {
   const session = useSession().session!
   const id = session.domainId!
@@ -80,11 +74,9 @@ function Profile() {
 
 function MyAppointments() {
   const session = useSession().session!
-  return session.role === 'ROLE_PATIENT' ? (
-    <Appointments title="My appointments" patientId={session.domainId} />
-  ) : (
-    <Appointments title="Appointments" />
-  )
+  if (session.role === 'ROLE_PATIENT') return <Appointments title="My appointments" patientId={session.domainId} />
+  if (session.role === 'ROLE_DOCTOR') return <Appointments title="My appointments" doctorId={session.domainId} />
+  return <Appointments title="Appointments" />
 }
 
 function PatientAppointments() {

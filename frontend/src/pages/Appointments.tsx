@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
-import { listAllAppointments, listAppointments } from '../api/appointments'
-import type { Appointment } from '../api/types'
+import { listAllAppointments, listAppointments, listDoctorAppointments } from '../api/appointments'
+import type { Appointment, AppointmentFilters, Paging } from '../api/types'
+import { DoctorSelect } from '../components/DoctorSelect'
 import { Field } from '../components/Field'
 import { FilterBar } from '../components/FilterBar'
 import { Options } from '../components/Options'
@@ -12,23 +13,29 @@ import { useFilters } from '../hooks/useFilters'
 
 const FILTERS = ['status', 'doctorId', 'startDate', 'endDate'] as const
 
-/** The appointments of one patient, or of everyone. */
-export function Appointments({ patientId, title }: { patientId?: number; title: string }) {
+type Props = { title: string; patientId?: number; doctorId?: number }
+
+function list({ patientId, doctorId }: Omit<Props, 'title'>, filters: AppointmentFilters & Paging) {
+  if (doctorId) return listDoctorAppointments(doctorId, filters)
+  return patientId ? listAppointments(patientId, filters) : listAllAppointments(filters)
+}
+
+/** The appointments of one patient, of one doctor, or of everyone. */
+export function Appointments({ title, patientId, doctorId }: Props) {
   const { values, page, paging, apply, setPage } = useFilters(FILTERS)
   const filters = { ...values, ...paging }
-  const key = `appointments ${patientId} ${JSON.stringify(filters)}`
+  const key = `appointments ${patientId} ${doctorId} ${JSON.stringify(filters)}`
 
   return (
     <main className="page">
       <div className="title-row">
         <h1>{title}</h1>
-        {patientId ? (
+        {patientId && (
           <Link to={`/patients/${patientId}/appointments/new`} className="button">
             Book an appointment
           </Link>
-        ) : (
-          <span className="meta">To book one, open the patient first</span>
         )}
+        {!patientId && !doctorId && <span className="meta">To book one, open the patient first</span>}
       </div>
       <FilterBar key={JSON.stringify(values)} apply={apply}>
         <Field label="Status">
@@ -43,18 +50,29 @@ export function Appointments({ patientId, title }: { patientId?: number; title: 
         <Field label="Until">
           <input type="date" name="endDate" defaultValue={values.endDate} />
         </Field>
-        <Field label="Doctor number">
-          <input type="number" name="doctorId" min={1} defaultValue={values.doctorId} />
-        </Field>
+        {!doctorId && (
+          <DoctorSelect
+            optional
+            chosen={
+              values.doctorId ? { id: Number(values.doctorId), name: `Doctor ${values.doctorId}` } : undefined
+            }
+          />
+        )}
       </FilterBar>
       <PagedList
         loadKey={key}
-        load={() => (patientId ? listAppointments(patientId, filters) : listAllAppointments(filters))}
+        load={() => list({ patientId, doctorId }, filters)}
         page={page}
         onPage={setPage}
         empty="No appointments found."
       >
-        {(appointment) => <AppointmentCard appointment={appointment} showPatient={!patientId} />}
+        {(appointment) =>
+          doctorId ? (
+            <VisitCard appointment={appointment} />
+          ) : (
+            <AppointmentCard appointment={appointment} showPatient={!patientId} />
+          )
+        }
       </PagedList>
     </main>
   )
@@ -73,6 +91,23 @@ function AppointmentCard({ appointment, showPatient }: { appointment: Appointmen
           {APPOINTMENT_TYPES[appointment.type]} with {doctorName(appointment)}
           {showPatient && ` for ${patientName(appointment)}`}
         </p>
+      </div>
+      <StatusBadge status={appointment.status} />
+    </>
+  )
+}
+
+/** What a doctor sees. Only the patient and administrators may open or change an appointment. */
+function VisitCard({ appointment }: { appointment: Appointment }) {
+  return (
+    <>
+      <div>
+        <h2>{appointment.title}</h2>
+        <p>{dateTime(appointment.startTime)}</p>
+        <p className="meta">
+          {APPOINTMENT_TYPES[appointment.type]} for {patientName(appointment)}, {appointment.duration} minutes
+        </p>
+        {appointment.description && <p>{appointment.description}</p>}
       </div>
       <StatusBadge status={appointment.status} />
     </>

@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import { doctor, mockApi, page } from '../test/helpers'
 import { DeleteButton } from './DeleteButton'
-import { DoctorNumber } from './DoctorNumber'
 import { DoctorSelect } from './DoctorSelect'
 import { FilterBar } from './FilterBar'
 import { Form } from './Form'
@@ -86,29 +85,24 @@ test('PersonFields asks for a password only for a new person', () => {
   expect(screen.queryByLabelText(/^First password/)).toBeNull()
 })
 
-test('DoctorNumber shows whose number it is', async () => {
-  mockApi({
-    'GET /v1/doctors/3': doctor,
-    'GET /v1/doctors/4': { status: 404, body: { description: 'Doctor with Id 4 was not found' } },
-  })
-  render(<DoctorNumber />)
-  const input = screen.getByLabelText(/^Doctor number/)
-  await userEvent.type(input, '3')
-  expect(await screen.findByText('Dr. Mary Byrne, Cardiology')).toBeDefined()
-  await userEvent.clear(input)
-  await userEvent.type(input, '4')
-  expect(await screen.findByText('Doctor with Id 4 was not found')).toBeDefined()
-})
-
 test('DoctorSelect keeps a chosen doctor that is not in the list', async () => {
-  mockApi({ 'GET /v1/doctors': page([doctor]) })
+  mockApi({})
   render(<DoctorSelect chosen={{ id: 99, name: 'Dr. Old' }} />)
   expect(await screen.findByLabelText('Doctor')).toHaveProperty('value', '99')
   expect(screen.getByRole('option', { name: 'Dr. Mary Byrne, Cardiology' })).toBeDefined()
 })
 
 test('DoctorSelect shows an error', async () => {
-  mockApi({ 'GET /v1/doctors': { status: 503, body: { description: 'Doctors are away' } } })
+  mockApi({ 'GET /v1/doctors/names': { status: 503, body: { description: 'Doctors are away' } } })
   render(<DoctorSelect />)
   expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Doctors are awayTry again')
+})
+
+test('DoctorSelect must have a doctor in a form, and may be empty in a filter', async () => {
+  mockApi({})
+  const { rerender } = render(<DoctorSelect />)
+  expect(await screen.findByLabelText('Doctor')).toHaveProperty('required', true)
+  rerender(<DoctorSelect optional />)
+  expect(screen.getByLabelText('Doctor')).toHaveProperty('required', false)
+  expect(screen.getByRole('option', { name: 'Any' })).toHaveProperty('disabled', false)
 })

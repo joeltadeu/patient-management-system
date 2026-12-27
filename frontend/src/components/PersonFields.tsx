@@ -15,7 +15,7 @@ export function PersonFields({ person }: { person?: Person }) {
           <input name="lastName" defaultValue={person?.lastName} maxLength={50} required />
         </Field>
       </div>
-      <Field label="Email" hint={person && 'Changing it does not change the email used to log in'}>
+      <Field label="Email" hint={person && 'Also the email used to log in'}>
         <input type="email" name="email" defaultValue={person?.email} maxLength={100} required />
       </Field>
       {!person && <PasswordField name="initialPassword" label="First password" />}

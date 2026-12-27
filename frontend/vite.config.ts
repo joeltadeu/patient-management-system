@@ -6,7 +6,7 @@ export default defineConfig({
   server: {
     proxy: {
       // the same path that nginx.conf forwards in the container
-      '/api': { target: 'http://localhost:9094', rewrite: (path) => path.replace(/^\/api/, '') },
+      '/api': { target: 'http://localhost:9194', rewrite: (path) => path.replace(/^\/api/, '') },
     },
   },
   test: {

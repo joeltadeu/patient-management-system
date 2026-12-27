@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
-import { storeSession } from '../session/session'
-import { ADMIN, mockApi } from '../test/helpers'
+import { readSession, storeSession } from '../session/session'
+import { ADMIN, mockApi, token } from '../test/helpers'
 import { api, errorMessage, onUnauthorized, query } from './client'
 
 test('sends the token and JSON, and reads an empty answer', async () => {
@@ -26,6 +26,51 @@ test('tells when the token is no longer accepted, until nobody listens', async (
   await expect(api('/v1/doctors')).rejects.toMatchObject({ status: 401 })
 
   expect(listener).toHaveBeenCalledOnce()
+})
+
+test('renews the session once for requests that fail together, and repeats them', async () => {
+  storeSession(ADMIN)
+  const fresh = token({ roles: ['ROLE_HEALTHCARE_ADMIN'], domainId: null })
+  let renewals = 0
+  vi.stubGlobal('fetch', async (url: string, { headers, body }: { headers: Headers; body?: string }) => {
+    if (url === '/api/v1/auth/refresh') {
+      renewals++
+      expect(body).toBe('{"refreshToken":"refresh"}')
+      return new Response(JSON.stringify({ accessToken: fresh, refreshToken: 'next' }))
+    }
+    const isFresh = headers.get('Authorization') === `Bearer ${fresh}`
+    return new Response(isFresh ? '"data"' : '', { status: isFresh ? 200 : 401 })
+  })
+
+  expect(await Promise.all([api('/v1/doctors'), api('/v1/patients')])).toEqual(['data', 'data'])
+
+  expect(renewals).toBe(1)
+  expect(readSession()).toMatchObject({ email: ADMIN.email, token: fresh, refreshToken: 'next' })
+})
+
+test('keeps the session when it cannot be renewed because the server is down', async () => {
+  storeSession(ADMIN)
+  const listener = vi.fn()
+  onUnauthorized(listener)
+  mockApi({ 'GET /v1/doctors': { status: 401 }, 'POST /v1/auth/refresh': { status: 503 } })
+
+  await expect(api('/v1/doctors')).rejects.toMatchObject({ status: 503 })
+
+  expect(listener).not.toHaveBeenCalled()
+  expect(readSession()).toEqual(ADMIN)
+})
+
+test('does not log in again someone who logged out while the session was renewed', async () => {
+  storeSession(ADMIN)
+  vi.stubGlobal('fetch', async (url: string) => {
+    if (!url.endsWith('/refresh')) return new Response('', { status: 401 })
+    storeSession(null)
+    return new Response(JSON.stringify({ accessToken: token({ roles: ['ROLE_PATIENT'] }), refreshToken: 'next' }))
+  })
+
+  await expect(api('/v1/doctors')).rejects.toMatchObject({ status: 401 })
+
+  expect(readSession()).toBeNull()
 })
 
 test('says that the server cannot be reached', async () => {

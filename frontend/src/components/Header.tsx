@@ -1,4 +1,6 @@
 import { Link, NavLink, useNavigate } from 'react-router'
+import { logout } from '../api/auth'
+import { readSession } from '../session/session'
 import type { Role } from '../session/session'
 import { useSession } from '../session/SessionProvider'
 
@@ -9,7 +11,10 @@ const LINKS: Record<Role, { to: string; label: string }[]> = {
     { to: '/doctors', label: 'Doctors' },
     { to: '/logins', label: 'Logins' },
   ],
-  ROLE_DOCTOR: [{ to: '/profile', label: 'My details' }],
+  ROLE_DOCTOR: [
+    { to: '/appointments', label: 'My appointments' },
+    { to: '/profile', label: 'My details' },
+  ],
   ROLE_PATIENT: [
     { to: '/appointments', label: 'My appointments' },
     { to: '/profile', label: 'My details' },
@@ -21,6 +26,9 @@ export function Header() {
   const navigate = useNavigate()
 
   function logOut() {
+    const refreshToken = readSession()?.refreshToken
+    // when the server is away, the token still ends by itself
+    if (refreshToken) logout(refreshToken).catch(() => {})
     setSession(null)
     navigate('/login')
   }

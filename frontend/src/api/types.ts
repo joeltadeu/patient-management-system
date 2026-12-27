@@ -1,5 +1,6 @@
 import type { Role } from '../session/session'
 
+export type Tokens = { accessToken: string; refreshToken: string }
 export type Page<T> = { content: T[]; totalElements: number; totalPages: number }
 export type Paging = { pageNumber: number; pageSize: number }
 
@@ -13,6 +14,8 @@ export type Doctor = {
   phone: string
   department: string
 }
+export type DoctorName = Pick<Doctor, 'id' | 'firstName' | 'lastName' | 'title' | 'speciality'>
+export type Speciality = { id: number; name: string }
 export type DoctorInput = Omit<Doctor, 'id' | 'speciality'> & { specialityId: number; initialPassword?: string }
 export type DoctorFilters = { firstName?: string; lastName?: string; email?: string; speciality?: string }
 
@@ -32,9 +35,9 @@ export type AppointmentStatus = 'SCHEDULED' | 'CONFIRMED' | 'COMPLETED' | 'CANCE
 /** When the doctor or patient service is down, only `doctorId` or `patientId` comes, not the person. */
 export type Appointment = {
   id: number
-  patient?: Pick<Patient, 'id' | 'firstName' | 'lastName' | 'email'>
+  patient?: Pick<Patient, 'id' | 'firstName' | 'lastName'> & { email?: string }
   patientId?: number
-  doctor?: Pick<Doctor, 'id' | 'firstName' | 'lastName' | 'title' | 'speciality'>
+  doctor?: DoctorName
   doctorId?: number
   startTime: string
   endTime: string

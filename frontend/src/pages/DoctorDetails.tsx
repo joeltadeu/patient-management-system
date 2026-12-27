@@ -9,8 +9,9 @@ import type { FormValues } from '../components/Form'
 import { Loaded } from '../components/Loaded'
 import { Notice } from '../components/Notice'
 import { PersonFields } from '../components/PersonFields'
-import { SPECIALITIES } from '../constants'
+import { SpecialitySelect } from '../components/SpecialitySelect'
 import { fullName } from '../format'
+import { useSession } from '../session/SessionProvider'
 
 const toInput = ({ specialityId, ...values }: FormValues) =>
   ({ ...values, specialityId: Number(specialityId) }) as unknown as DoctorInput
@@ -39,6 +40,7 @@ export function DoctorDetails({ id, admin = false }: { id: number; admin?: boole
   const created = useLocation().state?.created
   const navigate = useNavigate()
   const [saved, setSaved] = useState(false)
+  const { setEmail } = useSession()
 
   return (
     <main className="page wide">
@@ -59,6 +61,7 @@ export function DoctorDetails({ id, admin = false }: { id: number; admin?: boole
               save={async (values) => {
                 setSaved(false)
                 await updateDoctor(id, toInput(values))
+                if (!admin) setEmail(values.email) // it is also their login
                 setSaved(true)
                 reload()
               }}
@@ -87,22 +90,7 @@ function DoctorForm(props: { doctor?: Doctor; submit: string; save: (values: For
       </Field>
       <PersonFields person={doctor} />
       <div className="columns">
-        <Field label="Speciality">
-          <select
-            name="specialityId"
-            defaultValue={SPECIALITIES.find(({ name }) => name === doctor?.speciality)?.id ?? ''}
-            required
-          >
-            <option value="" disabled>
-              Choose a speciality
-            </option>
-            {SPECIALITIES.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <SpecialitySelect chosen={doctor?.speciality} />
         <Field label="Department">
           <input name="department" defaultValue={doctor?.department} maxLength={100} required />
         </Field>
