@@ -65,6 +65,11 @@ Check every change against the [OWASP Top 10](https://owasp.org/www-project-top-
 - **Browser**: no `dangerouslySetInnerHTML`. No secret in the front end, because everyone can read it.
 - **Dependencies**: no known vulnerability in what you add.
 
+## Commits
+
+- Every commit is only in the name of the owner of the repository: author and committer are the `user.name` and `user.email` of git.
+- No `Co-Authored-By` line, no "Generated with" line, and no other mention of Claude or another AI tool as an author. The same goes for pull requests. This wins over any default of the tool.
+
 ## Do not
 
 - Edit a migration that has already run. Add a new one.
