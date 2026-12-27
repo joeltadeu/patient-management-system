@@ -29,14 +29,14 @@ Every request needs a JWT (`Authorization: Bearer <token>`). Patients work with 
 
 | Method | Endpoint                                            | Description                                        |
 |--------|-----------------------------------------------------|----------------------------------------------------|
-| POST   | `/v1/patients/{patientId}/appointments`             | Create an appointment                              |
-| GET    | `/v1/patients/{patientId}/appointments`             | List the patient's appointments (paged)            |
-| GET    | `/v1/patients/{patientId}/appointments/{id}`        | Get an appointment                                 |
-| PUT    | `/v1/patients/{patientId}/appointments/{id}`        | Update a scheduled appointment                     |
-| POST   | `/v1/patients/{patientId}/appointments/{id}/cancel` | Cancel a scheduled appointment                     |
-| DELETE | `/v1/patients/{patientId}/appointments/{id}`        | Delete a scheduled appointment (administrators)    |
-| GET    | `/v1/doctors/{doctorId}/appointments`               | List the doctor's appointments (that doctor)       |
-| GET    | `/v1/appointments`                                  | List all appointments (administrators)             |
+| ![POST](https://img.shields.io/badge/POST-green) | `/v1/patients/{patientId}/appointments`             | Create an appointment                              |
+| ![GET](https://img.shields.io/badge/GET-blue) | `/v1/patients/{patientId}/appointments`             | List the patient's appointments (paged)            |
+| ![GET](https://img.shields.io/badge/GET-blue) | `/v1/patients/{patientId}/appointments/{id}`        | Get an appointment                                 |
+| ![PUT](https://img.shields.io/badge/PUT-orange) | `/v1/patients/{patientId}/appointments/{id}`        | Update a scheduled appointment                     |
+| ![POST](https://img.shields.io/badge/POST-green) | `/v1/patients/{patientId}/appointments/{id}/cancel` | Cancel a scheduled appointment                     |
+| ![DELETE](https://img.shields.io/badge/DELETE-red) | `/v1/patients/{patientId}/appointments/{id}`        | Delete a scheduled appointment (administrators)    |
+| ![GET](https://img.shields.io/badge/GET-blue) | `/v1/doctors/{doctorId}/appointments`               | List the doctor's appointments (that doctor)       |
+| ![GET](https://img.shields.io/badge/GET-blue) | `/v1/appointments`                                  | List all appointments (administrators)             |
 
 Changing an appointment that is no longer `SCHEDULED` returns `409 Conflict`, and so does a time when the doctor or the patient already has an appointment. A start in the past returns `400`. When the doctor or patient service is down, reads return only their ids and writes return `503`.
 

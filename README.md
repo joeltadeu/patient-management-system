@@ -259,52 +259,52 @@ All paths go through the gateway, `http://localhost:9194`. Send the token as `Au
 
 ### 🔐 Authentication Service
 
-| Method | Path | Description | Who |
+| Method | Endpoint | Description | Who |
 |:---:|---|---|---|
-| POST | `/v1/auth/login` | Log in, and get an access token and a refresh token | everyone |
-| POST | `/v1/auth/refresh` | Get new tokens for a refresh token. Each works once | everyone |
-| POST | `/v1/auth/logout` | End the session of a refresh token | everyone |
-| POST | `/v1/users` | Create a login by hand. A new doctor or patient gets one by itself | administrators |
-| DELETE | `/v1/users/domain/{domainId}?role=` | Disable a login, and free its email | administrators |
+| ![POST](https://img.shields.io/badge/POST-green) | `/v1/auth/login` | Log in, and get an access token and a refresh token | everyone |
+| ![POST](https://img.shields.io/badge/POST-green) | `/v1/auth/refresh` | Get new tokens for a refresh token. Each works once | everyone |
+| ![POST](https://img.shields.io/badge/POST-green) | `/v1/auth/logout` | End the session of a refresh token | everyone |
+| ![POST](https://img.shields.io/badge/POST-green) | `/v1/users` | Create a login by hand. A new doctor or patient gets one by itself | administrators |
+| ![DELETE](https://img.shields.io/badge/DELETE-red) | `/v1/users/domain/{domainId}?role=` | Disable a login, and free its email | administrators |
 
 ### 🩺 Doctor Service
 
-| Method | Path | Description | Who |
+| Method | Endpoint | Description | Who |
 |:---:|---|---|---|
-| GET | `/v1/doctors` | List doctors | administrators |
-| GET | `/v1/doctors/names` | Find doctors by name or speciality, with `search` | patients |
-| GET | `/v1/specialities` | List specialities | everyone with a token |
-| GET | `/v1/doctors/{id}` | Show a doctor | that doctor, patients |
-| POST | `/v1/doctors` | Create a doctor. The login follows | administrators |
-| PUT | `/v1/doctors/{id}` | Change a doctor, and the email of the login | that doctor |
-| DELETE | `/v1/doctors/{id}` | Delete a doctor, and disable the login | administrators |
-| GET | `/v1/doctors/{id}/login` | Show if the login has the last change: `UP_TO_DATE`, `PENDING`, or `FAILED` with the reason | that doctor |
-| POST | `/v1/doctors/{id}/login/retry` | Try a failed change again | administrators |
+| ![GET](https://img.shields.io/badge/GET-blue) | `/v1/doctors` | List doctors | administrators |
+| ![GET](https://img.shields.io/badge/GET-blue) | `/v1/doctors/names` | Find doctors by name or speciality, with `search` | patients |
+| ![GET](https://img.shields.io/badge/GET-blue) | `/v1/specialities` | List specialities | everyone with a token |
+| ![GET](https://img.shields.io/badge/GET-blue) | `/v1/doctors/{id}` | Show a doctor | that doctor, patients |
+| ![POST](https://img.shields.io/badge/POST-green) | `/v1/doctors` | Create a doctor. The login follows | administrators |
+| ![PUT](https://img.shields.io/badge/PUT-orange) | `/v1/doctors/{id}` | Change a doctor, and the email of the login | that doctor |
+| ![DELETE](https://img.shields.io/badge/DELETE-red) | `/v1/doctors/{id}` | Delete a doctor, and disable the login | administrators |
+| ![GET](https://img.shields.io/badge/GET-blue) | `/v1/doctors/{id}/login` | Show if the login has the last change: `UP_TO_DATE`, `PENDING`, or `FAILED` with the reason | that doctor |
+| ![POST](https://img.shields.io/badge/POST-green) | `/v1/doctors/{id}/login/retry` | Try a failed change again | administrators |
 
 ### 🧑 Patient Service
 
-| Method | Path | Description | Who |
+| Method | Endpoint | Description | Who |
 |:---:|---|---|---|
-| GET | `/v1/patients` | List patients | administrators |
-| GET | `/v1/patients/{id}` | Show a patient | that patient |
-| POST | `/v1/patients` | Create a patient. The login follows | administrators |
-| PUT | `/v1/patients/{id}` | Change a patient, and the email of the login | that patient |
-| DELETE | `/v1/patients/{id}` | Delete a patient, and disable the login | administrators |
-| GET | `/v1/patients/{id}/login` | Show if the login has the last change: `UP_TO_DATE`, `PENDING`, or `FAILED` with the reason | that patient |
-| POST | `/v1/patients/{id}/login/retry` | Try a failed change again | administrators |
+| ![GET](https://img.shields.io/badge/GET-blue) | `/v1/patients` | List patients | administrators |
+| ![GET](https://img.shields.io/badge/GET-blue) | `/v1/patients/{id}` | Show a patient | that patient |
+| ![POST](https://img.shields.io/badge/POST-green) | `/v1/patients` | Create a patient. The login follows | administrators |
+| ![PUT](https://img.shields.io/badge/PUT-orange) | `/v1/patients/{id}` | Change a patient, and the email of the login | that patient |
+| ![DELETE](https://img.shields.io/badge/DELETE-red) | `/v1/patients/{id}` | Delete a patient, and disable the login | administrators |
+| ![GET](https://img.shields.io/badge/GET-blue) | `/v1/patients/{id}/login` | Show if the login has the last change: `UP_TO_DATE`, `PENDING`, or `FAILED` with the reason | that patient |
+| ![POST](https://img.shields.io/badge/POST-green) | `/v1/patients/{id}/login/retry` | Try a failed change again | administrators |
 
 ### 📅 Appointment Service
 
-| Method | Path | Description | Who |
+| Method | Endpoint | Description | Who |
 |:---:|---|---|---|
-| GET | `/v1/appointments` | List all appointments | administrators |
-| GET | `/v1/doctors/{doctorId}/appointments` | List the appointments of a doctor | that doctor |
-| GET | `/v1/patients/{patientId}/appointments` | List the appointments of a patient | that patient |
-| GET | `/v1/patients/{patientId}/appointments/{id}` | Show an appointment | that patient |
-| POST | `/v1/patients/{patientId}/appointments` | Book an appointment | that patient |
-| PUT | `/v1/patients/{patientId}/appointments/{id}` | Change an appointment | that patient |
-| POST | `/v1/patients/{patientId}/appointments/{id}/cancel` | Cancel an appointment | that patient |
-| DELETE | `/v1/patients/{patientId}/appointments/{id}` | Delete an appointment | administrators |
+| ![GET](https://img.shields.io/badge/GET-blue) | `/v1/appointments` | List all appointments | administrators |
+| ![GET](https://img.shields.io/badge/GET-blue) | `/v1/doctors/{doctorId}/appointments` | List the appointments of a doctor | that doctor |
+| ![GET](https://img.shields.io/badge/GET-blue) | `/v1/patients/{patientId}/appointments` | List the appointments of a patient | that patient |
+| ![GET](https://img.shields.io/badge/GET-blue) | `/v1/patients/{patientId}/appointments/{id}` | Show an appointment | that patient |
+| ![POST](https://img.shields.io/badge/POST-green) | `/v1/patients/{patientId}/appointments` | Book an appointment | that patient |
+| ![PUT](https://img.shields.io/badge/PUT-orange) | `/v1/patients/{patientId}/appointments/{id}` | Change an appointment | that patient |
+| ![POST](https://img.shields.io/badge/POST-green) | `/v1/patients/{patientId}/appointments/{id}/cancel` | Cancel an appointment | that patient |
+| ![DELETE](https://img.shields.io/badge/DELETE-red) | `/v1/patients/{patientId}/appointments/{id}` | Delete an appointment | administrators |
 
 Lists take `pageNumber`, starting at 0, and `pageSize`, at most 100. An appointment cannot start in the past, and a doctor or a patient has one appointment at a time.
 

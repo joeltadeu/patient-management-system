@@ -182,7 +182,7 @@ Dashboards every project needs. Copy them from [observability/grafana](../../obs
 
 ## 10. Documentation
 
-- **README**: overview, quick start that works on a clean machine, addresses and logins, architecture, database, API list with who may call it, how to run each kind of test, known limits.
+- **README**: overview, quick start that works on a clean machine, addresses and logins, architecture, database, API list with who may call it and a colored badge for each method (`POST` green, `GET` blue, `PUT` orange, `DELETE` red), how to run each kind of test, known limits.
 - **Diagrams** in draw.io, with the source next to the PNG: architecture, one per database, and one per important flow.
 - **Screenshots** of the real system.
 - Javadoc on public classes, and where the reason is not obvious.
