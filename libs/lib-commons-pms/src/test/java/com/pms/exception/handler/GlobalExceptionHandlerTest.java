@@ -11,6 +11,7 @@ import com.pms.exception.BadRequestException;
 import com.pms.exception.ConflictException;
 import com.pms.exception.NotFoundException;
 import com.pms.exception.ServiceUnavailableException;
+import com.pms.exception.TooManyRequestsException;
 import com.pms.exception.model.AttributeMessage;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
@@ -57,6 +58,7 @@ class GlobalExceptionHandlerTest {
     return Stream.of(
         Arguments.of(new NotFoundException("missing"), 404, "missing"),
         Arguments.of(new ConflictException("conflict"), 409, "conflict"),
+        Arguments.of(new TooManyRequestsException("wait"), 429, "wait"),
         Arguments.of(new BadRequestException("bad"), 400, "bad"),
         Arguments.of(new IllegalArgumentException("illegal"), 400, "illegal"),
         Arguments.of(new ServiceUnavailableException("down"), 503, "down"),

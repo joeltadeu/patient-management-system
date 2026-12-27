@@ -1,7 +1,6 @@
 package com.pms.appointment.service;
 
 import com.pms.appointment.client.ResilienceClient;
-import com.pms.appointment.config.AppointmentProperties;
 import com.pms.appointment.controller.mapper.AppointmentMapper;
 import com.pms.appointment.model.Appointment;
 import com.pms.appointment.repository.AppointmentRepository;
@@ -16,17 +15,16 @@ import com.pms.models.dto.doctor.DoctorResponse;
 import com.pms.models.dto.patient.PatientResponse;
 import java.time.LocalDateTime;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.stereotype.Service;
 
 /**
  * Appointment rules: the doctor and patient must exist, and only scheduled appointments can change.
+ * {@link AppointmentScheduler} checks the time.
  */
 @Service
 @Slf4j
@@ -36,7 +34,7 @@ public class AppointmentService {
   private final AppointmentRepository repository;
   private final AppointmentMapper mapper;
   private final ResilienceClient resilienceClient;
-  private final AppointmentProperties appointmentProperties;
+  private final AppointmentScheduler scheduler;
 
   // ── Enriched reads (soft fallback — degrade gracefully) ───────────────────
 
@@ -48,53 +46,35 @@ public class AppointmentService {
   }
 
   public Page<AppointmentResponse> findAll(AppointmentFilter filter) {
-    Page<Appointment> page = repository.findAllWithFilters(filter);
-
-    Set<Long> doctorIds = page.stream().map(Appointment::getDoctorId).collect(Collectors.toSet());
-
-    Map<Long, DoctorResponse> doctorCache =
-        doctorIds.stream()
-            .collect(Collectors.toMap(Function.identity(), resilienceClient::fetchDoctor));
-
-    Set<Long> patientIds = page.stream().map(Appointment::getPatientId).collect(Collectors.toSet());
-
-    Map<Long, PatientResponse> patientCache =
-        patientIds.stream()
-            .collect(Collectors.toMap(Function.identity(), resilienceClient::fetchPatient));
-
-    var enrichedContent =
-        page.stream()
-            .map(
-                appt ->
-                    mapper.toAppointmentResponse(
-                        appt,
-                        doctorCache.get(appt.getDoctorId()),
-                        patientCache.get(appt.getPatientId())))
-            .collect(Collectors.toList());
-
-    return new PageImpl<>(enrichedContent, page.getPageable(), page.getTotalElements());
+    return enrich(repository.findAllWithFilters(filter), resilienceClient::fetchPatient);
   }
 
   public Page<AppointmentResponse> findAllByPatientId(Long patientId, AppointmentFilter filter) {
-    Page<Appointment> page = repository.findAllWithFilters(patientId, filter);
+    return enrich(repository.findAllWithFilters(patientId, filter), resilienceClient::fetchPatient);
+  }
 
-    Set<Long> doctorIds = page.stream().map(Appointment::getDoctorId).collect(Collectors.toSet());
+  /** The appointments of one doctor, who sees the name of each patient and no other detail. */
+  public Page<AppointmentResponse> findAllByDoctorId(Long doctorId, AppointmentFilter filter) {
+    filter.setDoctorId(doctorId); // the checked id wins over one sent as a filter
+    return enrich(repository.findAllWithFilters(filter), resilienceClient::fetchPatientName);
+  }
 
-    Map<Long, DoctorResponse> doctorCache =
-        doctorIds.stream()
-            .collect(Collectors.toMap(Function.identity(), resilienceClient::fetchDoctor));
+  private Page<AppointmentResponse> enrich(
+      Page<Appointment> page, Function<Long, PatientResponse> fetchPatient) {
+    var doctors = fetchOnce(page, Appointment::getDoctorId, resilienceClient::fetchDoctor);
+    var patients = fetchOnce(page, Appointment::getPatientId, fetchPatient);
+    return page.map(
+        appointment ->
+            mapper.toAppointmentResponse(
+                appointment,
+                doctors.get(appointment.getDoctorId()),
+                patients.get(appointment.getPatientId())));
+  }
 
-    PatientResponse patientResponse = resilienceClient.fetchPatient(patientId);
-
-    var enrichedContent =
-        page.stream()
-            .map(
-                appt ->
-                    mapper.toAppointmentResponse(
-                        appt, doctorCache.get(appt.getDoctorId()), patientResponse))
-            .collect(Collectors.toList());
-
-    return new PageImpl<>(enrichedContent, page.getPageable(), page.getTotalElements());
+  /** Calls the other service once for each person, not once for each appointment. */
+  private static <T> Map<Long, T> fetchOnce(
+      Page<Appointment> page, Function<Appointment, Long> id, Function<Long, T> fetch) {
+    return page.stream().map(id).distinct().collect(Collectors.toMap(Function.identity(), fetch));
   }
 
   // ── Writes (hard fail — no write without a verified doctor and patient) ───
@@ -106,39 +86,29 @@ public class AppointmentService {
     var doctor = resilienceClient.validateDoctor(appointment.getDoctorId());
     var patient = resilienceClient.validatePatient(appointment.getPatientId());
 
-    int durationMinutes = appointmentProperties.getDurationMinutes();
-
-    appointment.setDoctorId(doctor.getId());
+    var start = appointment.getStartTime();
+    appointment.setStartTime(null); // it has none until the scheduler accepts it
     appointment.setPatientId(patient.getId());
     appointment.setCreatedAt(LocalDateTime.now());
-    appointment.setEndTime(appointment.getStartTime().plusMinutes(durationMinutes));
-    appointment.setDuration(durationMinutes);
     appointment.setStatus(AppointmentStatus.SCHEDULED);
-    repository.save(appointment);
-
-    return appointment;
+    return scheduler.schedule(doctor.getId(), start, () -> appointment);
   }
 
   public Appointment update(Long id, Long patientId, AppointmentRequest request) {
     var doctor = resilienceClient.validateDoctor(request.getDoctorId());
     var patient = resilienceClient.validatePatient(patientId);
 
-    int durationMinutes = appointmentProperties.getDurationMinutes();
-
-    var appointment = findById(id, patientId);
-    validateScheduledStatus(appointment, "updated");
-
-    appointment.setDoctorId(doctor.getId());
-    appointment.setPatientId(patient.getId());
-    appointment.setType(request.getType());
-    appointment.setTitle(request.getTitle());
-    appointment.setDescription(request.getDescription());
-    appointment.setStartTime(request.getStartTime());
-    appointment.setEndTime(appointment.getStartTime().plusMinutes(durationMinutes));
-    appointment.setDuration(durationMinutes);
-    repository.save(appointment);
-
-    return appointment;
+    return scheduler.schedule(
+        doctor.getId(),
+        request.getStartTime(),
+        () -> {
+          var appointment = findById(id, patient.getId());
+          validateScheduledStatus(appointment, "updated");
+          appointment.setType(request.getType());
+          appointment.setTitle(request.getTitle());
+          appointment.setDescription(request.getDescription());
+          return appointment;
+        });
   }
 
   // ── Standard CRUD ─────────────────────────────────────────────────────────

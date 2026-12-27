@@ -2,11 +2,17 @@ package com.pms.auth.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.pms.auth.dto.LoginRequest;
 import com.pms.auth.model.User;
 import com.pms.auth.repository.UserRepository;
+import com.pms.exception.TooManyRequestsException;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,6 +29,8 @@ class AuthServiceTest {
   private static final String EMAIL = "ann@pms.ie";
 
   @Mock private UserRepository userRepository;
+  @Mock private LoginAttemptService loginAttempts;
+  @Mock private RefreshTokenService refreshTokens;
 
   private final PasswordEncoder encoder = new BCryptPasswordEncoder(4);
   private final JwtService jwtService =
@@ -31,16 +39,19 @@ class AuthServiceTest {
 
   @BeforeEach
   void setUp() {
-    service = new AuthService(userRepository, jwtService, encoder);
+    service = new AuthService(userRepository, jwtService, encoder, loginAttempts, refreshTokens);
   }
 
   @Test
-  void returnsATokenForValidCredentials() {
+  void returnsTokensForValidCredentials() {
     when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user(true)));
+    when(refreshTokens.issue(any())).thenReturn("refresh");
 
     var response = service.login(login("Secret@123"));
 
     assertThat(response.getTokenType()).isEqualTo("Bearer");
+    assertThat(response.getRefreshToken()).isEqualTo("refresh");
+    verify(loginAttempts).forgetFailures(EMAIL);
     assertThat(response.getExpiresIn()).isEqualTo(900);
     assertThat(jwtService.validateAndParse(response.getAccessToken()).getSubject()).isEqualTo("5");
   }
@@ -53,6 +64,35 @@ class AuthServiceTest {
     assertRejected("Secret@123"); // unknown email
     assertRejected("Secret@123"); // disabled account
     assertRejected("wrong");
+    verify(loginAttempts, times(3)).recordFailure(EMAIL);
+  }
+
+  @Test
+  void afterTooManyFailuresThePasswordIsNotEvenChecked() {
+    doThrow(new TooManyRequestsException("wait")).when(loginAttempts).checkAllowed(EMAIL);
+
+    assertThatThrownBy(() -> service.login(login("Secret@123")))
+        .isInstanceOf(TooManyRequestsException.class);
+    verifyNoInteractions(userRepository);
+  }
+
+  @Test
+  void refreshGivesANewPairOfTokens() {
+    var user = user(true);
+    when(refreshTokens.use("old")).thenReturn(user);
+    when(refreshTokens.issue(user)).thenReturn("new");
+
+    var response = service.refresh("old");
+
+    assertThat(response.getRefreshToken()).isEqualTo("new");
+    assertThat(jwtService.isValid(response.getAccessToken())).isTrue();
+  }
+
+  @Test
+  void logoutRevokesTheRefreshToken() {
+    service.logout("token");
+
+    verify(refreshTokens).revoke("token");
   }
 
   private void assertRejected(String password) {

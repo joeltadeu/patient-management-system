@@ -11,6 +11,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 
 @DataJpaTest
@@ -26,6 +27,16 @@ class DoctorRepositoryTest {
     save("Ann", "Lee", cardiology, 1);
     save("Anna", "Smith", oncology, 2);
     save("Bob", "Lee", oncology, 3);
+  }
+
+  @Test
+  void namesAndSpecialitiesAreSorted() {
+    assertThat(repository.findAllByOrderByLastNameAscFirstNameAsc(PageRequest.of(0, 10)))
+        .extracting(Doctor::getFirstName)
+        .containsExactly("Ann", "Bob", "Anna");
+    assertThat(specialities.findAllByOrderByDescription())
+        .extracting(Speciality::getDescription)
+        .containsExactly("Cardiology", "Oncology");
   }
 
   @Test

@@ -4,6 +4,7 @@ import com.pms.exception.BadRequestException;
 import com.pms.exception.ConflictException;
 import com.pms.exception.NotFoundException;
 import com.pms.exception.ServiceUnavailableException;
+import com.pms.exception.TooManyRequestsException;
 import com.pms.exception.model.AttributeMessage;
 import com.pms.exception.model.ExceptionResponse;
 import java.util.ArrayList;
@@ -108,6 +109,13 @@ public class GlobalExceptionHandler {
   public ResponseEntity<ExceptionResponse> conflictException(ConflictException e) {
     ExceptionResponse err = new ExceptionResponse(HttpStatus.CONFLICT, e.getMessage());
     return ResponseEntity.status(HttpStatus.CONFLICT).body(err);
+  }
+
+  @ExceptionHandler(TooManyRequestsException.class)
+  @ResponseBody
+  public ResponseEntity<ExceptionResponse> tooManyRequestsException(TooManyRequestsException e) {
+    ExceptionResponse err = new ExceptionResponse(HttpStatus.TOO_MANY_REQUESTS, e.getMessage());
+    return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(err);
   }
 
   @ExceptionHandler(ServiceUnavailableException.class)

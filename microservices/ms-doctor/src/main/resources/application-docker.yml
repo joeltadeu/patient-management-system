@@ -3,20 +3,16 @@ spring:
     import: "optional:configserver:http://config-server:8888"
   datasource:
     url: jdbc:mariadb://pms-mariadb:3306/pms-doctor?useSSL=false&useTimezone=true&serverTimezone=UTC
-    username: root
-    password: root
+    username: pms-doctor
+    password: ${DB_PASSWORD}
 
 eureka:
   client:
     serviceUrl:
-      defaultZone: http://eureka-server:8761/eureka
+      defaultZone: http://discovery:8761/eureka
 
 management:
   tracing:
     export:
       zipkin:
         endpoint: http://zipkin:9411/api/v2/spans
-
-client:
-  auth:
-    url: http://auth-service:8084

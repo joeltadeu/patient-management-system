@@ -1,6 +1,7 @@
 package com.pms.models.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -10,6 +11,8 @@ import org.springframework.data.domain.Sort;
 @Data
 @NoArgsConstructor
 public class PmsFilter {
+    public static final int MAX_PAGE_SIZE = 100;
+
     @Schema(description = "Zero-base page index (0..N)",
             name = "pageNumber",
             requiredMode = Schema.RequiredMode.REQUIRED,
@@ -22,6 +25,7 @@ public class PmsFilter {
             requiredMode = Schema.RequiredMode.REQUIRED,
             example = "10")
     @Min(value = 1, message = "Page size must be at least 1")
+    @Max(value = MAX_PAGE_SIZE, message = "Page size cannot exceed " + MAX_PAGE_SIZE)
     private Integer pageSize = 10;
 
     private Sort.Direction sortDirection = Sort.Direction.ASC;

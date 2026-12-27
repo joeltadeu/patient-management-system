@@ -81,6 +81,9 @@ public class SecurityConfig {
                     // Update own doctor record: doctor or admin
                     .requestMatchers(HttpMethod.PUT, "/v1/doctors/{id}")
                     .hasAnyRole("DOCTOR", "HEALTHCARE_ADMIN")
+                    // Names of the doctors, to choose one: patient or admin
+                    .requestMatchers(HttpMethod.GET, "/v1/doctors/names")
+                    .hasAnyRole("PATIENT", "HEALTHCARE_ADMIN")
                     // List all doctors: admin only
                     .requestMatchers(HttpMethod.GET, "/v1/doctors")
                     .hasRole("HEALTHCARE_ADMIN")

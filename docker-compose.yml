@@ -1,244 +1,268 @@
+# The whole system on one machine: docker compose up -d --build
+#
+# Every container name starts with pms-, and no port is a default one, so this can run next to
+# other projects. Only the front end and the gateway are open to the network. The tools can be
+# opened from this computer only, and the services and the database not at all.
+name: patient-management-system
+
+x-healthcheck: &healthcheck
+  interval: 5s
+  timeout: 5s
+  retries: 30
+
+x-flyway: &flyway
+  image: flyway/flyway:13.15.0-alpine
+  command: migrate
+  depends_on:
+    pms-mariadb:
+      condition: service_healthy
+  networks:
+    - pms-network
+
+x-service: &service
+  restart: unless-stopped
+  networks:
+    - pms-network
+
 services:
 
-  pms-mariadb:
-    restart: always
-    container_name: pms-mariadb
-    image: 'mariadb:12.3'
-    environment:
-      MARIADB_ROOT_PASSWORD: root
-      MARIADB_ROOT_HOST: '%'
-    volumes:
-      - ./databases/volumes/sql:/docker-entrypoint-initdb.d
-      - ./databases/scripts/pms-management.sql:/docker-entrypoint-initdb.d/0_init.sql
-    ports:
-      - "3307:3306"
-    healthcheck:
-      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
-      timeout: 5s
-      retries: 5
-    networks:
-      - pms-network
+  # ── Database ────────────────────────────────────────────────────────────────
 
-  zipkin:
-    image: openzipkin/zipkin:3.6.1
-    container_name: zipkin
+  pms-mariadb:
+    <<: *service
+    container_name: pms-mariadb
+    image: mariadb:12.3
     environment:
-      # the image starts with 64 MB, which runs out after a few thousand requests
-      - JAVA_OPTS=-Xms64m -Xmx512m
-      - MEM_MAX_SPANS=100000
-    ports:
-      - "9411:9411"
-    networks:
-      - pms-network
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in .env (see .env.example)}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?set AUTH_DB_PASSWORD in .env (see .env.example)}
+      PATIENT_DB_PASSWORD: ${PATIENT_DB_PASSWORD:?set PATIENT_DB_PASSWORD in .env (see .env.example)}
+      DOCTOR_DB_PASSWORD: ${DOCTOR_DB_PASSWORD:?set DOCTOR_DB_PASSWORD in .env (see .env.example)}
+      APPOINTMENT_DB_PASSWORD: ${APPOINTMENT_DB_PASSWORD:?set APPOINTMENT_DB_PASSWORD in .env (see .env.example)}
+    volumes:
+      - mariadb-data:/var/lib/mysql
+      - ./databases/scripts/create-databases.sh:/docker-entrypoint-initdb.d/create-databases.sh:ro
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+
+  # Flyway creates and changes the tables, then stops. A service starts after its migrations.
+
+  auth-migrations:
+    <<: *flyway
+    container_name: pms-auth-migrations
+    environment:
+      FLYWAY_URL: jdbc:mariadb://pms-mariadb:3306/pms-auth
+      FLYWAY_USER: root
+      FLYWAY_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - ./databases/microservices/auth-database/src/main/resources/db/migration:/flyway/sql:ro
+
+  patient-migrations:
+    <<: *flyway
+    container_name: pms-patient-migrations
+    environment:
+      FLYWAY_URL: jdbc:mariadb://pms-mariadb:3306/pms-patient
+      FLYWAY_USER: root
+      FLYWAY_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - ./databases/microservices/patient-database/src/main/resources/db/migration:/flyway/sql:ro
+
+  doctor-migrations:
+    <<: *flyway
+    container_name: pms-doctor-migrations
+    environment:
+      FLYWAY_URL: jdbc:mariadb://pms-mariadb:3306/pms-doctor
+      FLYWAY_USER: root
+      FLYWAY_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - ./databases/microservices/doctor-database/src/main/resources/db/migration:/flyway/sql:ro
+
+  appointment-migrations:
+    <<: *flyway
+    container_name: pms-appointment-migrations
+    environment:
+      FLYWAY_URL: jdbc:mariadb://pms-mariadb:3306/pms-appointment
+      FLYWAY_USER: root
+      FLYWAY_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - ./databases/microservices/appointment-database/src/main/resources/db/migration:/flyway/sql:ro
+
+  # ── Discovery, configuration and gateway ────────────────────────────────────
 
   discovery:
+    <<: *service
+    container_name: pms-discovery
     image: pms/discovery-service
-    container_name: eureka-server
-    build:
-      context: ./infra/infra-discovery-service
-      dockerfile: Dockerfile
+    build: ./infra/infra-discovery-service
     ports:
-      - "8761:8761"
+      - "127.0.0.1:8861:8761"
     healthcheck:
-      test: [ "CMD", "curl", "-f", "http://localhost:8761/actuator/health" ]
-      interval: 15s
-      timeout: 5s
-      retries: 10
-    networks:
-      - pms-network
-
-  # ── Config Server ───────────────────────────────────────────────────────────
+      <<: *healthcheck
+      test: ["CMD", "wget", "-qO-", "http://localhost:8761/actuator/health"]
 
   config-server:
+    <<: *service
+    container_name: pms-config-server
     image: pms/config-server
-    container_name: config-server
-    build:
-      context: ./infra/infra-config-server
-      dockerfile: Dockerfile
-    ports:
-      - "8888:8888"
+    build: ./infra/infra-config-server
     depends_on:
       discovery:
         condition: service_healthy
     environment:
-      - SPRING_PROFILES_ACTIVE=docker
-      - CONFIG_GIT_URI=${CONFIG_GIT_URI}
-      - CONFIG_GIT_BRANCH=${CONFIG_GIT_BRANCH:-main}
+      SPRING_PROFILES_ACTIVE: docker
+      CONFIG_GIT_URI: ${CONFIG_GIT_URI}
+      CONFIG_GIT_BRANCH: ${CONFIG_GIT_BRANCH:-main}
     healthcheck:
-      test: [ "CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8888/actuator/health" ]
-      interval: 15s
-      timeout: 5s
-      retries: 10
-    networks:
-      - pms-network
-
-  # ── API Gateway ─────────────────────────────────────────────────────────────
+      <<: *healthcheck
+      test: ["CMD", "wget", "-qO-", "http://localhost:8888/actuator/health"]
 
   gateway:
+    <<: *service
+    container_name: pms-gateway
     image: pms/api-gateway-service
-    container_name: api-gateway-service
-    build:
-      context: ./infra/infra-api-gateway
-      dockerfile: Dockerfile
+    build: ./infra/infra-api-gateway
     ports:
-      - "9094:9094"
+      - "9194:9094"
     depends_on:
       discovery:
         condition: service_healthy
-      config-server:
-        condition: service_healthy
-      auth:
-        condition: service_started
     environment:
-      - SPRING_PROFILES_ACTIVE=docker
-      - JWT_SECRET=${JWT_SECRET:?set JWT_SECRET in .env (see .env.example)}
-    networks:
-      - pms-network
+      SPRING_PROFILES_ACTIVE: docker
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env (see .env.example)}
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "wget", "-qO-", "http://localhost:9094/actuator/health"]
 
   # ── Microservices ───────────────────────────────────────────────────────────
 
   auth:
+    <<: *service
+    container_name: pms-auth
     image: pms/auth-service
-    container_name: auth-service
-    ports:
-      - "8084:8084"
-    build:
-      context: ./microservices/ms-auth
-      dockerfile: Dockerfile
+    build: ./microservices/ms-auth
     depends_on:
-      pms-mariadb:
-        condition: service_healthy
       discovery:
         condition: service_healthy
       config-server:
         condition: service_healthy
+      auth-migrations:
+        condition: service_completed_successfully
     environment:
-      - SPRING_PROFILES_ACTIVE=docker
-      - JWT_SECRET=${JWT_SECRET:?set JWT_SECRET in .env (see .env.example)}
-    networks:
-      - pms-network
+      SPRING_PROFILES_ACTIVE: docker
+      JWT_SECRET: ${JWT_SECRET}
+      DB_PASSWORD: ${AUTH_DB_PASSWORD}
 
   patient:
+    <<: *service
+    container_name: pms-patient
     image: pms/patient-service
-    container_name: patient-service
-    ports:
-      - "8081:8081"
-    build:
-      context: ./microservices/ms-patient
-      dockerfile: Dockerfile
+    build: ./microservices/ms-patient
     depends_on:
-      pms-mariadb:
-        condition: service_healthy
       discovery:
         condition: service_healthy
       config-server:
         condition: service_healthy
+      patient-migrations:
+        condition: service_completed_successfully
     environment:
-      - SPRING_PROFILES_ACTIVE=docker
-      - JWT_SECRET=${JWT_SECRET:?set JWT_SECRET in .env (see .env.example)}
-    networks:
-      - pms-network
+      SPRING_PROFILES_ACTIVE: docker
+      JWT_SECRET: ${JWT_SECRET}
+      DB_PASSWORD: ${PATIENT_DB_PASSWORD}
 
   doctor:
+    <<: *service
+    container_name: pms-doctor
     image: pms/doctor-service
-    container_name: doctor-service
-    ports:
-      - "8082:8082"
-    build:
-      context: ./microservices/ms-doctor
-      dockerfile: Dockerfile
+    build: ./microservices/ms-doctor
     depends_on:
-      pms-mariadb:
-        condition: service_healthy
       discovery:
         condition: service_healthy
       config-server:
         condition: service_healthy
+      doctor-migrations:
+        condition: service_completed_successfully
     environment:
-      - SPRING_PROFILES_ACTIVE=docker
-      - JWT_SECRET=${JWT_SECRET:?set JWT_SECRET in .env (see .env.example)}
-    networks:
-      - pms-network
+      SPRING_PROFILES_ACTIVE: docker
+      JWT_SECRET: ${JWT_SECRET}
+      DB_PASSWORD: ${DOCTOR_DB_PASSWORD}
 
   appointment:
+    <<: *service
+    container_name: pms-appointment
     image: pms/appointment-service
-    container_name: appointment-service
-    ports:
-      - "8083:8083"
-    build:
-      context: ./microservices/ms-appointment
-      dockerfile: Dockerfile
+    build: ./microservices/ms-appointment
     depends_on:
-      pms-mariadb:
-        condition: service_healthy
       discovery:
         condition: service_healthy
       config-server:
         condition: service_healthy
-      doctor:
-        condition: service_started
-      patient:
-        condition: service_started
+      appointment-migrations:
+        condition: service_completed_successfully
     environment:
-      - SPRING_PROFILES_ACTIVE=docker
-      - JWT_SECRET=${JWT_SECRET:?set JWT_SECRET in .env (see .env.example)}
-    networks:
-      - pms-network
+      SPRING_PROFILES_ACTIVE: docker
+      JWT_SECRET: ${JWT_SECRET}
+      DB_PASSWORD: ${APPOINTMENT_DB_PASSWORD}
 
   # ── Front end ───────────────────────────────────────────────────────────────
 
   frontend:
-    image: pms/frontend
+    <<: *service
     container_name: pms-frontend
+    image: pms/frontend
     build: ./frontend
     ports:
-      - "4200:80"
+      - "4300:8080"
     depends_on:
       - gateway
-    networks:
-      - pms-network
 
   # ── Observability ───────────────────────────────────────────────────────────
 
-  prometheus:
-    image: prom/prometheus:v3.17.0
-    container_name: prometheus
+  zipkin:
+    <<: *service
+    container_name: pms-zipkin
+    image: openzipkin/zipkin:3.6.1
+    environment:
+      # the image starts with 64 MB, which runs out after a few thousand requests
+      JAVA_OPTS: -Xms64m -Xmx512m
+      MEM_MAX_SPANS: 100000
     ports:
-      - "9090:9090"
-    command:
-      - --config.file=/etc/prometheus/prometheus.yml
+      - "127.0.0.1:9511:9411"
+
+  prometheus:
+    <<: *service
+    container_name: pms-prometheus
+    image: prom/prometheus:v3.17.0
+    ports:
+      - "127.0.0.1:9190:9090"
     volumes:
       - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-    networks:
-      - pms-network
+      - ./observability/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
 
   loki:
+    <<: *service
+    container_name: pms-loki
     image: grafana/loki:3.7.11
-    container_name: loki
-    ports:
-      - "3100:3100"
     command: -config.file=/etc/loki/local-config.yaml
-    networks:
-      - pms-network
 
   grafana:
+    <<: *service
+    container_name: pms-grafana
     image: grafana/grafana:13.4.1
-    container_name: grafana
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3300:3000"
     environment:
-      - GF_SECURITY_ADMIN_USER=admin
-      - GF_SECURITY_ADMIN_PASSWORD=admin
-      - GF_USERS_ALLOW_SIGN_UP=false
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin # local use only
+      GF_USERS_ALLOW_SIGN_UP: "false"
     volumes:
       - ./observability/grafana/provisioning/:/etc/grafana/provisioning/
     depends_on:
       - loki
       - prometheus
       - zipkin
-    networks:
-      - pms-network
+
+volumes:
+  mariadb-data:
 
 networks:
   pms-network:
-    driver: bridge

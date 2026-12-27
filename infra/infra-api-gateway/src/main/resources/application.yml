@@ -11,6 +11,16 @@ spring:
 server:
   port: 9094
 
+# one page for the APIs of all services: /swagger-ui.html
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    urls:
+      - { name: Authentication, url: /auth/api-docs }
+      - { name: Patients, url: /patient/api-docs }
+      - { name: Doctors, url: /doctor/api-docs }
+      - { name: Appointments, url: /appointment/api-docs }
+
 eureka:
   client:
     fetch-registry: true
@@ -26,6 +36,11 @@ logging:
     root: info
 
 management:
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram.http.server.requests: true
   endpoint:
     health:
       show-details: always

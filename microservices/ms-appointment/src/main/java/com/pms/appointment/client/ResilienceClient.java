@@ -56,6 +56,13 @@ public class ResilienceClient {
     return patientClient.findById(patientId);
   }
 
+  @Retry(name = PATIENT_CB, fallbackMethod = "fetchPatientFallback")
+  @CircuitBreaker(name = PATIENT_CB)
+  public PatientResponse fetchPatientName(Long patientId) {
+    log.debug("Fetching name of patient id={}", patientId);
+    return patientClient.findName(patientId);
+  }
+
   // ── Hard validates — used by writes, fallback throws 503 ─────────────────
 
   @Retry(name = DOCTOR_CB, fallbackMethod = "validateDoctorFallback")

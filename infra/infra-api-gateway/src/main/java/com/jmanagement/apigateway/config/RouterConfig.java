@@ -1,11 +1,14 @@
 package com.jmanagement.apigateway.config;
 
 import static org.springframework.cloud.gateway.server.mvc.filter.BeforeFilterFunctions.rewritePath;
+import static org.springframework.cloud.gateway.server.mvc.filter.BeforeFilterFunctions.setPath;
 import static org.springframework.cloud.gateway.server.mvc.filter.LoadBalancerFilterFunctions.lb;
 import static org.springframework.cloud.gateway.server.mvc.handler.GatewayRouterFunctions.route;
 import static org.springframework.cloud.gateway.server.mvc.handler.HandlerFunctions.http;
 
 import com.jmanagement.apigateway.filter.JwtValidationGatewayFilterFactory;
+import java.util.Locale;
+import java.util.stream.Stream;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -114,75 +117,22 @@ public class RouterConfig {
         .build();
   }
 
-  // ── Per-service Swagger UI proxy — no JWT (dev/docs use) ─────────────────
+  // ── API documentation of each service — no JWT ───────────────────────────
   //
-  // Swagger UI makes several internal requests to /swagger-ui/**, /api-docs/**
-  // and /swagger-ui/index.html. All of them are covered by the same wildcard
-  // route. The /{service} prefix is stripped before forwarding so each service
-  // receives the exact paths it expects.
-  //
-  // Usage:
-  //   GET :9094/appointment/swagger-ui/index.html
-  //   GET :9094/doctor/swagger-ui/index.html
-  //   GET :9094/patient/swagger-ui/index.html
-  //   GET :9094/auth/swagger-ui/index.html
+  // The gateway shows all of them on one page, /swagger-ui.html. The list is in application.yml.
   @Bean
-  public RouterFunction<ServerResponse> appointmentSwaggerRoutes() {
-    return route("appointment-service-swagger")
-        .route(
-            RequestPredicates.path("/appointment/swagger-ui")
-                .or(RequestPredicates.path("/appointment/swagger-ui/**"))
-                .or(RequestPredicates.path("/appointment/swagger-ui.html"))
-                .or(RequestPredicates.path("/appointment/api-docs/**"))
-                .or(RequestPredicates.path("/appointment/webjars/**")),
-            http())
-        .before(rewritePath("/appointment/(?<remaining>.*)", "/${remaining}"))
-        .filter(lb("APPOINTMENT-SERVICE"))
-        .build();
+  public RouterFunction<ServerResponse> apiDocsRoutes() {
+    return Stream.of("auth", "patient", "doctor", "appointment")
+        .map(RouterConfig::apiDocs)
+        .reduce(RouterFunction::and)
+        .orElseThrow();
   }
 
-  @Bean
-  public RouterFunction<ServerResponse> doctorSwaggerRoutes() {
-    return route("doctor-service-swagger")
-        .route(
-            RequestPredicates.path("/doctor/swagger-ui")
-                .or(RequestPredicates.path("/doctor/swagger-ui/**"))
-                .or(RequestPredicates.path("/doctor/swagger-ui.html"))
-                .or(RequestPredicates.path("/doctor/api-docs/**"))
-                .or(RequestPredicates.path("/doctor/webjars/**")),
-            http())
-        .before(rewritePath("/doctor/(?<remaining>.*)", "/${remaining}"))
-        .filter(lb("DOCTOR-SERVICE"))
-        .build();
-  }
-
-  @Bean
-  public RouterFunction<ServerResponse> patientSwaggerRoutes() {
-    return route("patient-service-swagger")
-        .route(
-            RequestPredicates.path("/patient/swagger-ui")
-                .or(RequestPredicates.path("/patient/swagger-ui/**"))
-                .or(RequestPredicates.path("/patient/swagger-ui.html"))
-                .or(RequestPredicates.path("/patient/api-docs/**"))
-                .or(RequestPredicates.path("/patient/webjars/**")),
-            http())
-        .before(rewritePath("/patient/(?<remaining>.*)", "/${remaining}"))
-        .filter(lb("PATIENT-SERVICE"))
-        .build();
-  }
-
-  @Bean
-  public RouterFunction<ServerResponse> authSwaggerRoutes() {
-    return route("auth-service-swagger")
-        .route(
-            RequestPredicates.path("/auth/swagger-ui")
-                .or(RequestPredicates.path("/auth/swagger-ui/**"))
-                .or(RequestPredicates.path("/auth/swagger-ui.html"))
-                .or(RequestPredicates.path("/auth/api-docs/**"))
-                .or(RequestPredicates.path("/auth/webjars/**")),
-            http())
-        .before(rewritePath("/auth/(?<remaining>.*)", "/${remaining}"))
-        .filter(lb("AUTH-SERVICE"))
+  private static RouterFunction<ServerResponse> apiDocs(String name) {
+    return route(name + "-api-docs")
+        .GET("/" + name + "/api-docs", http())
+        .before(setPath("/api-docs"))
+        .filter(lb(name.toUpperCase(Locale.ROOT) + "-SERVICE"))
         .build();
   }
 
@@ -196,20 +146,27 @@ public class RouterConfig {
   }
 
   // ── Auth service — user management (JWT required) ────────────────────────
+  // /v1/users/domain/{id}/email has no route on purpose: only the services call it
   @Bean
   public RouterFunction<ServerResponse> authUserRoutes() {
     return route("auth-service-users")
-        .route(RequestPredicates.path("/v1/users/**"), http())
+        .route(
+            RequestPredicates.path("/v1/users")
+                .or(RequestPredicates.path("/v1/users/domain/{domainId}")),
+            http())
         .filter(jwtFilter.apply())
         .filter(lb("AUTH-SERVICE"))
         .build();
   }
 
-  // ── Appointment service — must be before patient routes (more specific) ──
+  // ── Appointment service — before the patient and doctor routes (more specific) ──
   @Bean
   public RouterFunction<ServerResponse> appointmentRoutes() {
     return route("appointment-service")
-        .route(RequestPredicates.path("/v1/patients/*/appointments/**"), http())
+        .route(
+            RequestPredicates.path("/v1/patients/*/appointments/**")
+                .or(RequestPredicates.path("/v1/doctors/*/appointments")),
+            http())
         .filter(jwtFilter.apply())
         .filter(lb("APPOINTMENT-SERVICE"))
         .build();
@@ -229,13 +186,16 @@ public class RouterConfig {
   @Bean
   public RouterFunction<ServerResponse> doctorRoutes() {
     return route("doctor-service")
-        .route(RequestPredicates.path("/v1/doctors/**"), http())
+        .route(
+            RequestPredicates.path("/v1/doctors/**").or(RequestPredicates.path("/v1/specialities")),
+            http())
         .filter(jwtFilter.apply())
         .filter(lb("DOCTOR-SERVICE"))
         .build();
   }
 
   // ── Patient service — after appointment routes (less specific) ───────────
+  // /v1/patients/{id}/name has no route on purpose: only the appointment service calls it
   @Bean
   public RouterFunction<ServerResponse> patientRoutes() {
     return route("patient-service")

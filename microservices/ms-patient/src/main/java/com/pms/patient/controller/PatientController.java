@@ -4,6 +4,7 @@ import static com.pms.patient.controller.constants.PatientConstants.*;
 
 import com.pms.controller.PmsController;
 import com.pms.models.dto.patient.PatientFilter;
+import com.pms.models.dto.patient.PatientName;
 import com.pms.models.dto.patient.PatientRequest;
 import com.pms.models.dto.patient.PatientResponse;
 import com.pms.models.validation.OnCreate;
@@ -316,5 +317,25 @@ public class PatientController implements PmsController {
     var fetchedList =
         patients.stream().map(patientMapper::toPatientResponse).collect(Collectors.toList());
     return new PageImpl<>(fetchedList, patients.getPageable(), patients.getTotalElements());
+  }
+  @Operation(
+      summary = "Retrieve the name of a patient",
+      security = @SecurityRequirement(name = AUTHORIZATION),
+      description =
+          "Called by the appointment service to show a doctor who comes. The gateway has no route "
+              + "for it, so a doctor only gets the names in their own appointments.")
+  @ApiResponses(
+      value = {
+        @ApiResponse(responseCode = HTTP_STATUS_CODE_OK, description = "Return the name"),
+        @ApiResponse(responseCode = HTTP_STATUS_CODE_UNAUTHORIZED, description = "Unauthorized"),
+        @ApiResponse(
+            responseCode = HTTP_STATUS_CODE_FORBIDDEN,
+            description = "Not a doctor or an administrator"),
+        @ApiResponse(responseCode = HTTP_STATUS_CODE_NOT_FOUND, description = "Patient not found")
+      })
+  @GetMapping("/{id}/name")
+  public PatientName findName(@PathVariable Long id) {
+    var patient = service.findById(id);
+    return new PatientName(patient.getId(), patient.getFirstName(), patient.getLastName());
   }
 }

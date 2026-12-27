@@ -9,8 +9,8 @@ function fn() {
     let env = karate.env ? karate.env : 'local';
     config.env = env
 
-    // another address: -DgatewayUrl=http://localhost:19094
-    config.gatewayHost = karate.properties['gatewayUrl'] || 'http://localhost:9094'
+    // another address: -DgatewayUrl=http://localhost:19194
+    config.gatewayHost = karate.properties['gatewayUrl'] || 'http://localhost:9194'
     config.patientHost = config.gatewayHost
     config.doctorHost = config.gatewayHost
     config.appointmentHost = config.gatewayHost

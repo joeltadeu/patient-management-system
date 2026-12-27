@@ -1,5 +1,6 @@
 package com.pms.appointment.config;
 
+import java.time.ZoneId;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
@@ -11,4 +12,7 @@ import org.springframework.stereotype.Component;
 public class AppointmentProperties {
 
   private int durationMinutes = 60;
+
+  /** Where the clinic is. The times of appointments are local times there. */
+  private ZoneId timeZone = ZoneId.of("Europe/Dublin");
 }

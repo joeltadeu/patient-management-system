@@ -28,7 +28,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-/** REST API for appointments. Patients only reach their own; administrators reach all. */
+/**
+ * REST API for appointments. Patients and doctors only reach their own; administrators reach
+ * all.
+ */
 @RestController
 @AllArgsConstructor
 @Slf4j
@@ -40,6 +43,10 @@ public class AppointmentController implements PmsController {
   private static final String OWNS_PATIENT =
       "hasRole('HEALTHCARE_ADMIN') or "
           + "(hasRole('PATIENT') and authentication.credentials == #patientId)";
+
+  private static final String OWNS_DOCTOR =
+      "hasRole('HEALTHCARE_ADMIN') or "
+          + "(hasRole('DOCTOR') and authentication.credentials == #doctorId)";
 
   @Operation(
       summary = "Register an Appointment",
@@ -70,7 +77,7 @@ public class AppointmentController implements PmsController {
             content = {@Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema())}),
         @ApiResponse(
             responseCode = HTTP_STATUS_CODE_BAD_REQUEST,
-            description = "Appointment request is invalid",
+            description = "Appointment request is invalid, or its time has passed",
             content = {
               @Content(
                   mediaType = MediaType.APPLICATION_JSON_VALUE,
@@ -420,5 +427,34 @@ public class AppointmentController implements PmsController {
     var page = service.findAll(filter);
     log.info("Found {} appointments ", page.getTotalElements());
     return page;
+  }
+  @Operation(
+      summary = "Retrieve the appointments of a doctor",
+      security = @SecurityRequirement(name = AUTHORIZATION),
+      description =
+          "A doctor can only retrieve their own appointments. Of the patient, only the name is shown.",
+      parameters = {
+        @Parameter(
+            name = "doctorId",
+            description = "Id of the doctor",
+            example = "1",
+            in = ParameterIn.PATH)
+      })
+  @ApiResponses(
+      value = {
+        @ApiResponse(responseCode = HTTP_STATUS_CODE_OK, description = "Return appointments list"),
+        @ApiResponse(
+            responseCode = HTTP_STATUS_CODE_BAD_REQUEST,
+            description = "A filter, the page number or the page size is invalid"),
+        @ApiResponse(responseCode = HTTP_STATUS_CODE_UNAUTHORIZED, description = "Unauthorized"),
+        @ApiResponse(
+            responseCode = HTTP_STATUS_CODE_FORBIDDEN,
+            description = "The appointments of another doctor")
+      })
+  @GetMapping("/v1/doctors/{doctorId}/appointments")
+  @PreAuthorize(OWNS_DOCTOR)
+  public Page<AppointmentResponse> listOfDoctor(
+      @PathVariable Long doctorId, @Valid AppointmentFilter filter) {
+    return service.findAllByDoctorId(doctorId, filter);
   }
 }

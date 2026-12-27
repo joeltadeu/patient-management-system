@@ -55,6 +55,23 @@ class PatientApiTest {
   @MockitoBean private PatientService service;
 
   @Test
+  void doctorsSeeTheNameOfAPatientAndNothingElse() throws Exception {
+    when(service.findById(7L))
+        .thenReturn(
+            Patient.builder().id(7L).firstName("Ann").lastName("Lee").email("ann@pms.ie").build());
+    var doctor = as("ROLE_DOCTOR", 7L);
+
+    mvc.perform(get(URL + "/7/name").with(doctor))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.lastName").value("Lee"))
+        .andExpect(jsonPath("$.length()").value(3));
+    mvc.perform(get(URL + "/7").with(doctor)).andExpect(status().isForbidden());
+    mvc.perform(get(URL + "/7/name").with(as("ROLE_PATIENT", 8L)))
+        .andExpect(status().isForbidden());
+    mvc.perform(get(URL + "/7/name")).andExpect(status().isUnauthorized());
+  }
+
+  @Test
   void adminCreates() throws Exception {
     doAnswer(
             call -> {

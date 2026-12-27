@@ -1,6 +1,6 @@
-FROM gcr.io/distroless/java21-debian13
+FROM gcr.io/distroless/java25-debian13:nonroot
 
-ADD target/patient-service.jar app.jar
+COPY target/patient-service.jar /app.jar
 
 EXPOSE 8081
 

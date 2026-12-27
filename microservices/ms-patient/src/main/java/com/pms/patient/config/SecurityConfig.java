@@ -84,6 +84,9 @@ public class SecurityConfig {
                     // Update own patient record: patient or admin
                     .requestMatchers(HttpMethod.PUT, "/v1/patients/{id}")
                     .hasAnyRole("PATIENT", "HEALTHCARE_ADMIN")
+                    // Name of a patient, for the appointments of a doctor
+                    .requestMatchers(HttpMethod.GET, "/v1/patients/{id}/name")
+                    .hasAnyRole("DOCTOR", "HEALTHCARE_ADMIN")
                     // Get patient by id: any authenticated user
                     // (needed by appointment enrichment from ms-appointment)
                     .requestMatchers(HttpMethod.GET, "/v1/patients/**")

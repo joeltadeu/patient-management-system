@@ -34,6 +34,40 @@ class UserServiceTest {
       new CreateUserRequest("ann@pms.ie", "Secret@123", "ROLE_DOCTOR", 3L);
 
   @Test
+  void changesTheLoginEmail() {
+    var user = User.builder().id(1L).email("old@pms.ie").build();
+    when(userRepository.findByDomainIdAndRoleName(3L, "ROLE_DOCTOR")).thenReturn(Optional.of(user));
+
+    service.changeEmail(3L, "ROLE_DOCTOR", "new@pms.ie");
+
+    assertThat(user.getEmail()).isEqualTo("new@pms.ie");
+    verify(userRepository).save(user);
+  }
+
+  @Test
+  void anEmailOfSomeoneElseIsRejected() {
+    var user = User.builder().id(1L).email("old@pms.ie").build();
+    when(userRepository.findByDomainIdAndRoleName(3L, "ROLE_DOCTOR")).thenReturn(Optional.of(user));
+    when(userRepository.existsByEmailAndIdNot("new@pms.ie", 1L)).thenReturn(true);
+
+    assertThatThrownBy(() -> service.changeEmail(3L, "ROLE_DOCTOR", "new@pms.ie"))
+        .isInstanceOf(BadRequestException.class);
+    verify(userRepository, never()).save(any());
+  }
+
+  @Test
+  void theSameEmailOrNoAccountChangesNothing() {
+    var user = User.builder().id(1L).email("old@pms.ie").build();
+    when(userRepository.findByDomainIdAndRoleName(3L, "ROLE_DOCTOR"))
+        .thenReturn(Optional.of(user), Optional.empty());
+
+    service.changeEmail(3L, "ROLE_DOCTOR", "old@pms.ie");
+    service.changeEmail(3L, "ROLE_DOCTOR", "new@pms.ie");
+
+    verify(userRepository, never()).save(any());
+  }
+
+  @Test
   void createsAnEnabledAccountWithAHashedPassword() {
     var role = new Role();
     role.setName("ROLE_DOCTOR");

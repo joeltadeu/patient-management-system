@@ -5,18 +5,22 @@ import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.pms.exception.BadRequestException;
 import com.pms.exception.NotFoundException;
 import com.pms.exception.ServiceUnavailableException;
+import com.pms.models.dto.auth.ChangeEmailRequest;
 import com.pms.models.dto.auth.CreateUserRequest;
 import com.pms.models.dto.patient.PatientFilter;
 import com.pms.patient.client.AuthClient;
 import com.pms.patient.model.Patient;
 import com.pms.patient.repository.PatientRepository;
+import feign.FeignException;
 import java.time.LocalDate;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -33,6 +37,53 @@ class PatientServiceTest {
   @Mock private PatientRepository repository;
   @Mock private AuthClient authClient;
   @InjectMocks private PatientService service;
+
+  @Test
+  void updateWithTheSameEmailLeavesTheLoginAlone() {
+    when(repository.findById(1L)).thenReturn(Optional.of(patient()));
+
+    service.update(1L, patient());
+
+    verifyNoInteractions(authClient);
+  }
+
+  @Test
+  void updateRejectsTheEmailOfAnotherPatient() {
+    when(repository.findById(1L)).thenReturn(Optional.of(patient()));
+    when(repository.existsByEmail("new@pms.ie")).thenReturn(true);
+
+    assertThatThrownBy(() -> service.update(1L, withEmail("new@pms.ie")))
+        .isInstanceOf(BadRequestException.class);
+    verifyNoInteractions(authClient);
+  }
+
+  /** Any exception makes the surrounding transaction roll the update back. */
+  @Test
+  void updateFailsWhenTheLoginEmailCannotChange() {
+    when(repository.findById(1L)).thenAnswer(call -> Optional.of(patient()));
+    doThrow(mock(FeignException.BadRequest.class), new IllegalStateException("down"))
+        .when(authClient)
+        .changeEmail(1L, "ROLE_PATIENT", new ChangeEmailRequest("new@pms.ie"));
+
+    assertThatThrownBy(() -> service.update(1L, withEmail("new@pms.ie")))
+        .isInstanceOf(BadRequestException.class);
+    assertThatThrownBy(() -> service.update(1L, withEmail("new@pms.ie")))
+        .isInstanceOf(ServiceUnavailableException.class);
+  }
+
+  @Test
+  void insertRejectsTheEmailOfAnotherLogin() {
+    when(authClient.createUser(any())).thenThrow(mock(FeignException.BadRequest.class));
+
+    assertThatThrownBy(() -> service.insert(patient(), "Secret@123"))
+        .isInstanceOf(BadRequestException.class);
+  }
+
+  private static Patient withEmail(String email) {
+    var patient = patient();
+    patient.setEmail(email);
+    return patient;
+  }
 
   @Test
   void findByIdFailsWhenMissing() {
@@ -92,6 +143,7 @@ class PatientServiceTest {
     service.update(1L, changes);
 
     verify(repository).save(saved);
+    verify(authClient).changeEmail(1L, "ROLE_PATIENT", new ChangeEmailRequest("changed@pms.ie"));
     assertThat(saved).isEqualTo(changes);
   }
 

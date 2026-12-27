@@ -142,3 +142,5 @@ pms:
     secret: ${JWT_SECRET}
   appointment:
     duration-minutes: 60
+    # where the clinic is: decides which times have passed
+    time-zone: Europe/Dublin

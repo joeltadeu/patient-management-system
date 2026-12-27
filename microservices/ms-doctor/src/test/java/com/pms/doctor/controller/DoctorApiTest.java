@@ -38,7 +38,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 /** HTTP contract and access rules, with the real security configuration. */
-@WebMvcTest(DoctorController.class)
+@WebMvcTest({DoctorController.class, SpecialityController.class})
 @ImportAutoConfiguration(AopAutoConfiguration.class) // class proxies, as in the running service
 @Import({SecurityConfig.class, DoctorMapper.class})
 class DoctorApiTest {
@@ -53,6 +53,34 @@ class DoctorApiTest {
 
   @Autowired private MockMvc mvc;
   @MockitoBean private DoctorService service;
+
+  @Test
+  void patientsAndAdminsSeeTheNamesWithoutContactDetails() throws Exception {
+    when(service.findAllByName(any()))
+        .thenReturn(new PageImpl<>(List.of(doctor()), PageRequest.of(0, 10), 1));
+
+    mvc.perform(get(URL + "/names").with(as("ROLE_PATIENT", 3L)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.content[0].lastName").value("Lee"))
+        .andExpect(jsonPath("$.content[0].speciality").value("Primary Care"))
+        .andExpect(jsonPath("$.content[0].email").doesNotExist())
+        .andExpect(jsonPath("$.content[0].phone").doesNotExist());
+    mvc.perform(get(URL + "/names").with(ADMIN)).andExpect(status().isOk());
+    mvc.perform(get(URL + "/names").with(as("ROLE_DOCTOR", 7L))).andExpect(status().isForbidden());
+    mvc.perform(get(URL + "/names")).andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void everyoneWithATokenSeesTheSpecialities() throws Exception {
+    when(service.findSpecialities())
+        .thenReturn(List.of(Speciality.builder().id(2L).description("Oncology").build()));
+
+    mvc.perform(get("/v1/specialities").with(as("ROLE_DOCTOR", 7L)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[0].id").value(2))
+        .andExpect(jsonPath("$[0].name").value("Oncology"));
+    mvc.perform(get("/v1/specialities")).andExpect(status().isUnauthorized());
+  }
 
   @Test
   void adminCreates() throws Exception {
@@ -128,6 +156,8 @@ class DoctorApiTest {
   @Test
   void impossiblePageIsABadRequest() throws Exception {
     mvc.perform(get(URL + "?pageNumber=-1").with(ADMIN)).andExpect(status().isBadRequest());
+    mvc.perform(get(URL + "?pageSize=101").with(ADMIN)).andExpect(status().isBadRequest());
+    mvc.perform(get(URL + "/names?pageSize=101").with(ADMIN)).andExpect(status().isBadRequest());
   }
 
   @Test

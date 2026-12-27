@@ -2,6 +2,7 @@ package com.pms.doctor.controller.mapper;
 
 import com.pms.doctor.model.Doctor;
 import com.pms.doctor.model.Speciality;
+import com.pms.models.dto.doctor.DoctorName;
 import com.pms.models.dto.doctor.DoctorRequest;
 import com.pms.models.dto.doctor.DoctorResponse;
 import jakarta.validation.Valid;
@@ -24,6 +25,15 @@ public class DoctorMapper {
         .department(request.getDepartment())
         .createdAt(LocalDateTime.now())
         .build();
+  }
+
+  public DoctorName toDoctorName(@NotNull Doctor doctor) {
+    return new DoctorName(
+        doctor.getId(),
+        doctor.getFirstName(),
+        doctor.getLastName(),
+        doctor.getTitle(),
+        doctor.getSpeciality() != null ? doctor.getSpeciality().getDescription() : null);
   }
 
   public DoctorResponse toDoctorResponse(@NotNull Doctor doctor) {

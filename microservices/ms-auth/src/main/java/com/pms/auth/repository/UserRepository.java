@@ -12,6 +12,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
   boolean existsByEmail(String email);
 
+  boolean existsByEmailAndIdNot(String email, Long id);
+
   /**
    * Finds a user by their linked domain entity id and role name. Used when disabling an account
    * after a doctor or patient is deleted.

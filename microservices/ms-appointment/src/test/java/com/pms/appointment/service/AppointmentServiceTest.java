@@ -13,6 +13,7 @@ import com.pms.appointment.config.AppointmentProperties;
 import com.pms.appointment.controller.mapper.AppointmentMapper;
 import com.pms.appointment.model.Appointment;
 import com.pms.appointment.repository.AppointmentRepository;
+import com.pms.appointment.repository.DoctorScheduleRepository;
 import com.pms.exception.ConflictException;
 import com.pms.exception.NotFoundException;
 import com.pms.exception.ServiceUnavailableException;
@@ -36,17 +37,23 @@ import org.springframework.data.domain.PageImpl;
 @ExtendWith(MockitoExtension.class)
 class AppointmentServiceTest {
 
-  private static final LocalDateTime START = LocalDateTime.of(2027, 1, 1, 10, 0);
+  private static final LocalDateTime START = LocalDateTime.of(2099, 1, 1, 10, 0);
 
   @Mock private AppointmentRepository repository;
   @Mock private ResilienceClient client;
+  @Mock private DoctorScheduleRepository schedules;
 
   private final AppointmentProperties properties = new AppointmentProperties();
   private AppointmentService service;
 
   @BeforeEach
   void setUp() {
-    service = new AppointmentService(repository, new AppointmentMapper(), client, properties);
+    service =
+        new AppointmentService(
+            repository,
+            new AppointmentMapper(),
+            client,
+            new AppointmentScheduler(repository, schedules, properties));
   }
 
   @Test
@@ -54,6 +61,7 @@ class AppointmentServiceTest {
     properties.setDurationMinutes(45);
     when(client.validateDoctor(2L)).thenReturn(doctor("Bob"));
     when(client.validatePatient(1L)).thenReturn(patient("Ann"));
+    when(repository.save(any())).thenAnswer(call -> call.getArgument(0));
 
     var saved = service.insert(appointment(null));
 
@@ -179,6 +187,22 @@ class AppointmentServiceTest {
         .allSatisfy(a -> assertThat(a.getDoctor().getFirstName()).isEqualTo("Bob"));
     verify(client, times(2)).fetchDoctor(2L); // once per list, not once per appointment
     verify(client, times(2)).fetchPatient(1L);
+  }
+
+  @Test
+  void aDoctorSeesOnlyTheNamesOfTheirPatients() {
+    var filter = new AppointmentFilter();
+    filter.setDoctorId(99L); // must not win over the id that was checked
+    when(repository.findAllWithFilters(filter))
+        .thenReturn(new PageImpl<>(List.of(appointment(AppointmentStatus.SCHEDULED))));
+    when(client.fetchDoctor(2L)).thenReturn(doctor("Bob"));
+    when(client.fetchPatientName(1L)).thenReturn(patient("Ann"));
+
+    var found = service.findAllByDoctorId(2L, filter).getContent().getFirst();
+
+    assertThat(filter.getDoctorId()).isEqualTo(2L);
+    assertThat(found.getPatient().getFirstName()).isEqualTo("Ann");
+    verify(client, never()).fetchPatient(any());
   }
 
   private static Appointment appointment(AppointmentStatus status) {

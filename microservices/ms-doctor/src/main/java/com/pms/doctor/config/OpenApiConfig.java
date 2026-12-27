@@ -1,5 +1,7 @@
 package com.pms.doctor.config;
 
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
+import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.Info;
@@ -11,6 +13,11 @@ import org.springframework.context.annotation.Configuration;
 
 /** Describes the API and its JWT authentication in Swagger UI. */
 @Configuration
+@SecurityScheme(
+    name = "Authorization",
+    type = SecuritySchemeType.HTTP,
+    scheme = "bearer",
+    bearerFormat = "JWT")
 public class OpenApiConfig {
 
   @Bean
@@ -30,8 +37,6 @@ public class OpenApiConfig {
                         .url("https://github.com/joeltadeu")
                         .email("joeltadeu@gmail.com"))
                 .license(new License().name("MIT License").url("https://mit-license.org/")))
-        .servers(
-            List.of(
-                new Server().url("http://localhost:8082").description("Local Development Server")));
+        .servers(List.of(new Server().url("/")));
   }
 }

@@ -62,9 +62,11 @@ class ResilienceClientTest {
   void readsDegradeToTheIdAfterThreeAttempts() {
     when(doctors.findById(1L)).thenThrow(down);
     when(patients.findById(1L)).thenThrow(down);
+    when(patients.findName(2L)).thenThrow(down);
 
     assertThat(client.fetchDoctor(1L)).extracting("id", "firstName").containsExactly(1L, null);
     assertThat(client.fetchPatient(1L)).extracting("id", "firstName").containsExactly(1L, null);
+    assertThat(client.fetchPatientName(2L)).extracting("id", "firstName").containsExactly(2L, null);
     verify(doctors, times(3)).findById(1L);
     verify(patients, times(3)).findById(1L);
   }

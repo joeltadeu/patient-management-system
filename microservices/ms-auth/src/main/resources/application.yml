@@ -78,3 +78,8 @@ pms:
     # No default on purpose: a published default lets anyone sign an admin token
     secret: ${JWT_SECRET}
     access-token-expiry-minutes: 15
+    refresh-token-expiry-days: 7
+  login:
+    # wrong passwords for one email, before it has to wait
+    max-failures: 5
+    failure-window: 15m

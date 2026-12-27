@@ -9,10 +9,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
-/** The demo logins documented in the database script must really work. */
+/** The demo logins documented in the README must really work. */
 class SeedUsersTest {
 
-  private static final Path SCRIPT = Path.of("../../databases/scripts/pms-management.sql");
+  private static final Path SCRIPT = Path.of(
+          "../../databases/microservices/auth-database/src/main/resources/db/migration/"
+              + "V005.1__Fix_Seed_User_Passwords.sql");
 
   @ParameterizedTest
   @CsvSource({
@@ -22,7 +24,7 @@ class SeedUsersTest {
   })
   void documentedPasswordMatchesTheSeededHash(String email, String password) throws Exception {
     var hash =
-        Pattern.compile("VALUES \\('" + Pattern.quote(email) + "',\\s+'([^']+)'")
+        Pattern.compile("password_hash = '([^']+)'\\s+WHERE email = '" + Pattern.quote(email) + "'")
             .matcher(Files.readString(SCRIPT));
 
     assertThat(hash.find()).isTrue();

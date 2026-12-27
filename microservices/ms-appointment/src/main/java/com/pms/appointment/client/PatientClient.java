@@ -13,4 +13,8 @@ public interface PatientClient {
 
   @GetMapping("/v1/patients/{id}")
   PatientResponse findById(@PathVariable Long id);
+
+  /** For doctors, who may see the name of a patient and nothing else. */
+  @GetMapping("/v1/patients/{id}/name")
+  PatientResponse findName(@PathVariable Long id);
 }

@@ -50,10 +50,10 @@ public class AppointmentPayloadBuilder {
   }
 
   private static String randomFutureDateTime() {
-    // Between now and 90 days in the future
+    // From tomorrow, because today at this hour may have passed
     LocalDateTime futureDate =
         LocalDateTime.now()
-            .plusDays(faker.number().numberBetween(0, 90))
+            .plusDays(faker.number().numberBetween(1, 90))
             .withHour(faker.number().numberBetween(8, 18))
             .withMinute(List.of(0, 15, 30, 45).get(random.nextInt(4)))
             .withSecond(0)

@@ -3,13 +3,13 @@ spring:
     import: "optional:configserver:http://config-server:8888"
   datasource:
     url: jdbc:mariadb://pms-mariadb:3306/pms-auth?useSSL=false&serverTimezone=UTC
-    username: root
-    password: root
+    username: pms-auth
+    password: ${DB_PASSWORD}
 
 eureka:
   client:
     serviceUrl:
-      defaultZone: http://eureka-server:8761/eureka
+      defaultZone: http://discovery:8761/eureka
 
 management:
   tracing:

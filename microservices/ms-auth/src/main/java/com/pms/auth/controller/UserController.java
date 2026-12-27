@@ -1,6 +1,7 @@
 package com.pms.auth.controller;
 
 import com.pms.auth.service.UserService;
+import com.pms.models.dto.auth.ChangeEmailRequest;
 import com.pms.models.dto.auth.CreateUserRequest;
 import com.pms.models.dto.auth.CreateUserResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -16,7 +17,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-/** Account management, for administrators only. */
+/** Account management, for administrators. Doctors and patients may change their own email. */
 @RestController
 @RequestMapping("/v1/users")
 @RequiredArgsConstructor
@@ -25,6 +26,10 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
     name = "User Management",
     description = "Create and manage auth accounts — HEALTHCARE_ADMIN only")
 public class UserController {
+
+  private static final String OWNS_ACCOUNT =
+      "hasRole('HEALTHCARE_ADMIN') or "
+          + "(hasAuthority(#role) and authentication.credentials == #domainId)";
 
   private final UserService userService;
 
@@ -54,6 +59,29 @@ public class UserController {
             .buildAndExpand(response.getId())
             .toUri();
     return ResponseEntity.created(location).body(response);
+  }
+
+  @Operation(
+      summary = "Change the login email by domain id",
+      description =
+          "Called by the doctor and patient services when someone changes their email. The gateway "
+              + "has no route for it, so that both emails always change together.",
+      security = @SecurityRequirement(name = "Authorization"))
+  @ApiResponses(
+      value = {
+        @ApiResponse(responseCode = "204", description = "Email changed, or there is no account"),
+        @ApiResponse(responseCode = "400", description = "Invalid email or already taken"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized"),
+        @ApiResponse(responseCode = "403", description = "Forbidden — not your own account")
+      })
+  @PutMapping("/domain/{domainId}/email")
+  @PreAuthorize(OWNS_ACCOUNT)
+  public ResponseEntity<Void> changeEmail(
+      @PathVariable Long domainId,
+      @RequestParam String role,
+      @RequestBody @Valid ChangeEmailRequest request) {
+    userService.changeEmail(domainId, role, request.email());
+    return ResponseEntity.noContent().build();
   }
 
   @Operation(

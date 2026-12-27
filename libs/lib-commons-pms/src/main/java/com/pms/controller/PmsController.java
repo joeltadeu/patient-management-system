@@ -12,6 +12,7 @@ public interface PmsController {
     String HTTP_STATUS_CODE_CREATED = "201";
     String HTTP_STATUS_CODE_OK = "200";
     String HTTP_STATUS_CODE_UNAUTHORIZED = "401";
+    String HTTP_STATUS_CODE_FORBIDDEN = "403";
     String HTTP_STATUS_CODE_BAD_REQUEST = "400";
     String HTTP_STATUS_CODE_NOT_FOUND = "404";
     String EXAMPLE_BAD_REQUEST_NAME = "Bad request example";

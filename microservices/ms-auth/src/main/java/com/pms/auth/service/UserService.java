@@ -71,6 +71,24 @@ public class UserService {
   }
 
   /**
+   * Changes the email someone logs in with — called when a doctor or patient changes theirs. Someone
+   * without an account has nothing to change.
+   */
+  @Transactional
+  public void changeEmail(Long domainId, String role, String email) {
+    var user = userRepository.findByDomainIdAndRoleName(domainId, role);
+    if (user.isEmpty() || user.get().getEmail().equals(email)) {
+      return;
+    }
+    if (userRepository.existsByEmailAndIdNot(email, user.get().getId())) {
+      throw new BadRequestException("An account with email '%s' already exists".formatted(email));
+    }
+    user.get().setEmail(email);
+    userRepository.save(user.get());
+    log.info("Email of auth user id={} changed", user.get().getId());
+  }
+
+  /**
    * Disables an auth account — called when a doctor or patient is deleted. Uses soft-disable rather
    * than hard delete to preserve audit history.
    */

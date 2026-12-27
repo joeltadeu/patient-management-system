@@ -19,11 +19,12 @@ Feature: Patient - Create, Update, Get by Id, Get All, Delete
     * def patientCreateResponse = call read('PatientSteps.feature@CreatePatient')
     And match patientCreateResponse.response.id == '#notnull'
     * def patientId = patientCreateResponse.response.id
-    * call read('PatientSteps.feature@UpdatePatient') ({ id: patientId, firstName: 'Karate', lastName: 'Patient', email: 'karate.patient@gmail.com' })
+    * def newEmail = RandomData.randomEmail('karate', 'patient')
+    * call read('PatientSteps.feature@UpdatePatient') ({ id: patientId, firstName: 'Karate', lastName: 'Patient', email: newEmail })
     * def patientGetResponse = call read('PatientSteps.feature@GetPatientById') ({ id: patientId })
     And match patientGetResponse.response.firstName == 'Karate'
     And match patientGetResponse.response.lastName == 'Patient'
-    And match patientGetResponse.response.email == 'karate.patient@gmail.com'
+    And match patientGetResponse.response.email == newEmail
     * call read('PatientSteps.feature@DeletePatient') ({ id: patientId })
 
   @PatientService

@@ -1,5 +1,6 @@
 package com.pms.integration.util;
 
+import java.util.UUID;
 import net.datafaker.Faker;
 
 public class RandomData {
@@ -13,8 +14,8 @@ public class RandomData {
     return faker.name().lastName();
   }
 
+  /** Never used before: the email of someone who was deleted stays taken. */
   public static String randomEmail(String first, String last) {
-    System.out.println((first + "." + last + "@example.com").toLowerCase());
-    return (first + "." + last + "@example.com").toLowerCase();
+    return (first + "." + last + "." + UUID.randomUUID() + "@example.com").toLowerCase();
   }
 }

@@ -19,7 +19,7 @@
     <description>Patient Management: single source of versions and build plugins for every module</description>
 
     <properties>
-        <java.version>21</java.version>
+        <java.version>25</java.version>
         <spring-cloud.version>2026.0.1</spring-cloud.version>
         <springdoc-openapi.version>3.3.1</springdoc-openapi.version>
         <!-- keep in step with the version springdoc brings in -->

@@ -1,0 +1,30 @@
+# They show under Alerts in Prometheus. Nothing sends them yet: that needs an Alertmanager.
+groups:
+  - name: pms
+    rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 1m
+        annotations:
+          summary: "{{ $labels.job }} does not answer"
+
+      - alert: ServerErrors
+        expr: >
+          sum by (job) (rate(http_server_requests_seconds_count{status=~"5.."}[5m]))
+          / sum by (job) (rate(http_server_requests_seconds_count[5m])) > 0.05
+        for: 1m
+        annotations:
+          summary: "More than 5% of the answers of {{ $labels.job }} are server errors"
+
+      - alert: SlowAnswers
+        expr: >
+          histogram_quantile(0.95,
+          sum by (job, le) (rate(http_server_requests_seconds_bucket[5m]))) > 1
+        for: 5m
+        annotations:
+          summary: "5% of the answers of {{ $labels.job }} take more than a second"
+
+      - alert: CircuitOpen
+        expr: resilience4j_circuitbreaker_state{state="open"} == 1
+        annotations:
+          summary: "{{ $labels.job }} stopped calling {{ $labels.name }}, because it fails"

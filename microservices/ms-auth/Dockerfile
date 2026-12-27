@@ -1,6 +1,6 @@
-FROM gcr.io/distroless/java21-debian13
+FROM gcr.io/distroless/java25-debian13:nonroot
 
-ADD target/auth-service.jar app.jar
+COPY target/auth-service.jar /app.jar
 
 EXPOSE 8084
 

@@ -34,7 +34,7 @@ Feature: Appointment - Create, Update, Get by Id, Get All, Cancel, Delete
     * def appointmentResponse = call read('AppointmentSteps.feature@CreateAppointment') ({ doctorId: doctorId, patientId: patientId })
     And match appointmentResponse.response.id == '#notnull'
     * def appointmentId = appointmentResponse.response.id
-    * def newStartTime = '2026-06-15T11:00:00'
+    * def newStartTime = '2099-06-15T11:00:00'
     * def updateRequest = ({ doctorId: doctorId, startTime: newStartTime, type: 'CONSULTATION', title: 'Updated Consultation', description: 'Rescheduled appointment for follow-up.' })
     Given url patient_url + '/' + patientId + config.uri.appointment + '/' + appointmentId
     And header Authorization = authHeader

@@ -10,7 +10,7 @@ Feature: Appointment Step Definitions
   @ignore
   Scenario: Insert Appointment
     * def req = read('data/appointment_request.json')
-    * req.startTime = '2026-06-01T10:00:00'
+    * req.startTime = '2099-06-01T10:00:00'
     * req.doctorId = doctorId
     Given url patient_url + '/' + patientId + config.uri.appointment
     And header Authorization = authHeader

@@ -86,6 +86,10 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.PUT, "/v1/patients/*/appointments/*")
                     .hasAnyRole("PATIENT", "HEALTHCARE_ADMIN")
 
+                    // Doctors list their own appointments; admin also can
+                    .requestMatchers(HttpMethod.GET, "/v1/doctors/*/appointments")
+                    .hasAnyRole("DOCTOR", "HEALTHCARE_ADMIN")
+
                     // List every appointment: admin only
                     .requestMatchers(HttpMethod.GET, "/v1/appointments")
                     .hasRole("HEALTHCARE_ADMIN")

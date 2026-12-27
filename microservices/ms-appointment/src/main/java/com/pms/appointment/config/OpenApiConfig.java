@@ -1,12 +1,20 @@
 package com.pms.appointment.config;
 
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
+import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.servers.Server;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /** Describes the API and its JWT authentication in Swagger UI. */
 @Configuration
+@SecurityScheme(
+    name = "Authorization",
+    type = SecuritySchemeType.HTTP,
+    scheme = "bearer",
+    bearerFormat = "JWT")
 public class OpenApiConfig {
 
   @Bean
@@ -29,10 +37,6 @@ public class OpenApiConfig {
                     new io.swagger.v3.oas.models.info.License()
                         .name("MIT License")
                         .url("https://mit-license.org/")))
-        .servers(
-            List.of(
-                new io.swagger.v3.oas.models.servers.Server()
-                    .url("http://localhost:8083")
-                    .description("Local Development Server")));
+        .servers(List.of(new Server().url("/")));
   }
 }

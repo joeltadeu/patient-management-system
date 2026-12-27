@@ -56,6 +56,26 @@ class AppointmentApiTest {
   @MockitoBean private AppointmentService service;
 
   @Test
+  void doctorsSeeOnlyTheirOwnAppointments() throws Exception {
+    when(service.findAllByDoctorId(eq(2L), any()))
+        .thenReturn(
+            new PageImpl<>(
+                List.of(AppointmentResponse.builder().id(5L).build()), PageRequest.of(0, 10), 1));
+    var doctor = as("ROLE_DOCTOR", 2L);
+
+    mvc.perform(get("/v1/doctors/2/appointments").with(doctor))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.content[0].id").value(5));
+    mvc.perform(get("/v1/doctors/2/appointments").with(ADMIN)).andExpect(status().isOk());
+    mvc.perform(get("/v1/doctors/3/appointments").with(doctor)).andExpect(status().isForbidden());
+    // patient 2 is another person than doctor 2
+    mvc.perform(get("/v1/doctors/2/appointments").with(as("ROLE_PATIENT", 2L)))
+        .andExpect(status().isForbidden());
+    mvc.perform(get("/v1/doctors/2/appointments")).andExpect(status().isUnauthorized());
+    mvc.perform(get(MINE).with(as("ROLE_DOCTOR", 1L))).andExpect(status().isForbidden());
+  }
+
+  @Test
   void patientManagesTheirOwnAppointments() throws Exception {
     var appointment =
         Appointment.builder().id(5L).patientId(1L).status(AppointmentStatus.SCHEDULED).build();
